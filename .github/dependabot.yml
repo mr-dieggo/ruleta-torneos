@@ -1,0 +1,35 @@
+version: 2
+updates:
+  # Dependencias de pnpm: Dependabot usa el nombre "npm" también para pnpm
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: "chore"
+    ignore:
+      # @astrojs/check aún no admite TypeScript 7. Quitar cuando lo admita
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
+    groups:
+      # Un solo PR al mes con lo menor; cada versión mayor llega en su propio PR
+      menores:
+        applies-to: version-updates
+        update-types: ["minor", "patch"]
+      seguridad:
+        applies-to: security-updates
+        patterns: ["*"]
+
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: "chore"
+    groups:
+      acciones:
+        patterns: ["*"]
