@@ -54,7 +54,9 @@
       line-height: 1;
       overflow-wrap: anywhere;
     }
+    /* La letra puede bajar de 18,66px, y ahí el amarillo no tiene contraste suficiente */
     .long {
+      color: inherit;
       word-break: break-all;
     }
   }
