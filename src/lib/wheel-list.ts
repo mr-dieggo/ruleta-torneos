@@ -54,6 +54,16 @@ export function record<T extends Entry>(state: WheelState<T>, winner: T): WheelS
   };
 }
 
+/**
+ * Busca en otra versión de la lista a quien ganó. Entre nombres repetidos exige que coincida
+ * todo lo demás; si no se puede saber cuál es, no devuelve ninguno.
+ */
+export function findSame<T extends Entry>(state: WheelState<T>, winner: Entry): T | undefined {
+  const named = inWheel(state).filter((item) => cleanName(item.name) === cleanName(winner.name));
+  const same = named.find((item) => item.weight === winner.weight && item.wins === winner.wins);
+  return same ?? (named.length === 1 ? named[0] : undefined);
+}
+
 /** Si el modo actual tiene puntos o salidas que se puedan reiniciar. */
 export function hasProgress({ mode, items }: WheelState): boolean {
   if (mode === "accumulation") return items.some((item) => item.wins > 0);

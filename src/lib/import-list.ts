@@ -3,17 +3,18 @@ import { MAX_WEIGHT, newEntry, type Entry } from "./wheel-list";
 
 /** Texto de un archivo, o `null` si no es de texto. Excel suele guardar los CSV en Windows-1252. */
 export function decodeText(bytes: Uint8Array): string | null {
-  let text: string;
-  if (bytes[0] === 0xff && bytes[1] === 0xfe) text = new TextDecoder("utf-16le").decode(bytes);
-  else if (bytes[0] === 0xfe && bytes[1] === 0xff) text = new TextDecoder("utf-16be").decode(bytes);
-  else {
+  const decode = (encoding: string): string | null => {
     try {
-      text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+      return new TextDecoder(encoding, { fatal: true }).decode(bytes);
     } catch {
-      text = new TextDecoder("windows-1252").decode(bytes);
+      return null;
     }
-  }
-  return /[\0-\x08\x0E-\x1F]/.test(text) ? null : text;
+  };
+  let text: string | null;
+  if (bytes[0] === 0xff && bytes[1] === 0xfe) text = decode("utf-16le");
+  else if (bytes[0] === 0xfe && bytes[1] === 0xff) text = decode("utf-16be");
+  else text = decode("utf-8") ?? decode("windows-1252");
+  return text === null || /[\0-\x08\x0E-\x1F]/.test(text) ? null : text;
 }
 
 /**
@@ -24,7 +25,9 @@ export function parseList(text: string, csv: boolean): Entry[] | null {
   if (!csv) return parseNames(text).map((name) => newEntry(name));
   const rows = parseCsv(text);
   if (!rows) return null;
-  if (/^(nombres?|names?)$/i.test(rows[0]?.[0]?.trim() ?? "")) rows.shift();
+  const [first = "", second = ""] = rows[0] ?? [];
+  // Con un número al lado no es un encabezado: alguien se llama así
+  if (/^(nombres?|names?)$/i.test(first.trim()) && !/^\d+$/.test(second.trim())) rows.shift();
   return rows
     .map(([name = "", weight = ""]) => newEntry(cleanName(name), readWeight(weight)))
     .filter((entry) => entry.name);
@@ -80,10 +83,10 @@ function parseCsv(text: string): string[][] | null {
 }
 
 /**
- * Separador según la primera línea con texto, sin contar lo que va entre comillas. Con punto
+ * Separador según la primera línea que tenga alguno, sin contar lo que va entre comillas. Con punto
  * y coma o tabulación, las comas son parte del nombre: Excel en español las deja sin comillas.
  */
 function findSeparator(text: string): string {
-  const line = text.replace(/"[^"]*"/g, "").split(/[\r\n]+/).find((row) => row.trim()) ?? "";
+  const line = text.replace(/"[^"]*"/g, "").split(/[\r\n]+/).find((row) => /[,;\t]/.test(row)) ?? "";
   return ["\t", ";"].find((char) => line.includes(char)) ?? ",";
 }

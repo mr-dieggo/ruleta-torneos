@@ -18,6 +18,7 @@ import {
 import {
   decodeLink,
   encodeLink,
+  findSame,
   hasProgress,
   inWheel,
   MAX_HISTORY,
@@ -64,8 +65,8 @@ interface Notice {
   id: number;
   place: "names" | "history";
   text: string;
-  /** Estado anterior, para deshacer. */
-  undo?: State;
+  /** Lo que había antes, para deshacer. */
+  undo?: Partial<State>;
   /** Texto para copiar a mano cuando el navegador no deja copiar. */
   copy?: string;
 }
@@ -133,6 +134,8 @@ export default function WheelTool({ t }: { t: WheelText }) {
   const busy = useRef(false);
   /** Otra pestaña guardó cambios mientras tanto. */
   const stale = useRef(false);
+  /** Lo último que esta pestaña leyó o guardó. Si lo guardado es distinto, lo cambió otra. */
+  const known = useRef<string | null>(null);
 
   const { mode, weighted, items, history } = state;
   const spinning = phase === "spin" || phase === "still";
@@ -173,6 +176,7 @@ export default function WheelTool({ t }: { t: WheelText }) {
       setCanSave(false);
       return;
     }
+    known.current = saved;
     const read = saved === null ? EMPTY : readState(saved);
     if (read) put({ ...read, items: withIds(read.items) });
     // Una lista dañada no se toca hasta que la persona escriba una nueva
@@ -231,7 +235,9 @@ export default function WheelTool({ t }: { t: WheelText }) {
   function save(next: WheelState): boolean {
     if (!next.items.some((item) => cleanName(item.name)) && isDamaged()) return false;
     try {
-      localStorage.setItem(STORAGE_KEY, serializeState(next));
+      const text = serializeState(next);
+      localStorage.setItem(STORAGE_KEY, text);
+      known.current = text;
       setCanSave(true);
     } catch {
       setCanSave(false);
@@ -239,11 +245,11 @@ export default function WheelTool({ t }: { t: WheelText }) {
     return true;
   }
 
-  /** Cambia y guarda la lista. El resultado anterior deja de valer: la flecha ya marca otra cosa. */
+  /** Cambia y guarda. Si cambia la ruleta, el resultado deja de valer: la flecha ya marca otra cosa. */
   function change(next: Partial<State>, message: string | null = null, extra?: Partial<Notice>) {
     const full = { ...latest.current, ...next };
     put(full);
-    setWinner(null);
+    if (next.items || next.mode || next.weighted !== undefined) setWinner(null);
     setNotice(save(full) ? message : t.damaged, extra);
   }
 
@@ -278,11 +284,15 @@ export default function WheelTool({ t }: { t: WheelText }) {
   const addNames = (names: string[]) => add(names.map((name) => newEntry(name)));
 
   async function importFile(file: File) {
+    while (busy.current) await new Promise((resolve) => setTimeout(resolve, 200));
+    // Mientras se lee no se puede girar ni reemplazar la lista
+    busy.current = true;
     const text = file.size > MAX_TEXT ? null : await file.arrayBuffer().then(
       (buffer) => decodeText(new Uint8Array(buffer)),
       () => null,
     );
-    if (busy.current) return;
+    busy.current = false;
+    if (stale.current) load();
     const csv = /\.csv$/i.test(file.name) || file.type === "text/csv";
     const entries = text === null ? null : parseList(text, csv);
     if (entries === null) return setNotice(fill(t.badFile, { size: MAX_TEXT / 1000 }));
@@ -336,21 +346,22 @@ export default function WheelTool({ t }: { t: WheelText }) {
       const result = record(state, landed);
       put(result);
       setWinner(landed);
+      // El aviso de otra pestaña puede llegar tarde: se compara con lo guardado
+      stale.current ||= readSaved(STORAGE_KEY) !== known.current;
       busy.current = stale.current;
       setPhase(stale.current ? "hold" : "idle");
       if (!stale.current) return save(result);
-      recordInSaved(landed.name);
+      recordInSaved(landed);
       timer.current = window.setTimeout(load, HOLD_MS);
     }, ms);
   }
 
   /** Otra pestaña cambió la lista durante el giro: el resultado se anota en esa lista, sin pisarla. */
-  function recordInSaved(name: string) {
+  function recordInSaved(landed: Item) {
     const saved = readSaved(STORAGE_KEY);
     const other = saved === null ? null : readState(saved);
     if (!other) return;
-    const same = inWheel(other).find((item) => item.name === cleanName(name));
-    save(record(other, same ?? newEntry(name)));
+    save(record(other, findSame(other, landed) ?? landed));
   }
 
   function toggleSound() {
@@ -758,7 +769,7 @@ export default function WheelTool({ t }: { t: WheelText }) {
                   class="btn btn-line btn-small"
                   disabled={locked}
                   onClick={() => {
-                    change({ history: [] }, t.historyCleared, { place: "history", undo: state });
+                    change({ history: [] }, t.historyCleared, { place: "history", undo: { history } });
                     focusUndo();
                   }}
                 >

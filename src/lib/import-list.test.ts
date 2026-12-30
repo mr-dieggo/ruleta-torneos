@@ -12,6 +12,11 @@ describe("decodeText", () => {
     expect(decodeText(Uint8Array.of(0xfe, 0xff, 0, 0xd1, 0, 0x61))).toBe("Ña");
   });
 
+  it("rechaza un archivo UTF-16 cortado", () => {
+    expect(decodeText(Uint8Array.of(0xff, 0xfe, 0x41))).toBeNull();
+    expect(decodeText(Uint8Array.of(0xfe, 0xff, 0, 0x41, 0))).toBeNull();
+  });
+
   it("rechaza lo que no es texto", () => {
     expect(decodeText(Uint8Array.of(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0))).toBeNull();
     expect(decodeText(Uint8Array.of(0x50, 0x4b, 0x03, 0x04))).toBeNull();
@@ -50,6 +55,18 @@ describe("parseList", () => {
       ["Soto, Ana", 1],
       ["Cata", 1],
     ]);
+  });
+
+  it("CSV: encuentra el separador aunque la primera fila no lleve peso", () => {
+    for (const separator of [",", ";", "\t"]) {
+      expect(read(`Ana\nBenja${separator}3`, true)).toEqual([["Ana", 1], ["Benja", 3]]);
+    }
+    expect(read("Ana,1\nBenja; el grande,2", true)).toEqual([["Ana", 1], ["Benja; el grande", 2]]);
+  });
+
+  it("CSV: solo quita la primera fila si es un encabezado", () => {
+    expect(read("Nombre,3\nAna,1", true)).toEqual([["Nombre", 3], ["Ana", 1]]);
+    expect(read("Nombre\nAna", true)).toEqual([["Ana", 1]]);
   });
 
   it("un archivo vacío no trae nombres y uno cortado se rechaza", () => {

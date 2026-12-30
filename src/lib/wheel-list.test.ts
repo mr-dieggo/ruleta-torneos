@@ -3,6 +3,7 @@ import { MAX_LENGTH, MAX_NAMES } from "./names";
 import {
   decodeLink,
   encodeLink,
+  findSame,
   hasProgress,
   inWheel,
   MAX_HISTORY,
@@ -86,6 +87,25 @@ describe("modos", () => {
     for (let i = 0; i < MAX_HISTORY; i++) now = record(now, now.items[1]!);
     expect(now.history).toHaveLength(MAX_HISTORY);
     expect(now.history[0]).toBe("Benja");
+  });
+});
+
+describe("buscar a quien ganó en otra versión de la lista", () => {
+  const twins = state("elimination", "Ana", "Ana", "Cata");
+  twins.items[1]!.weight = 9;
+
+  it("distingue los nombres repetidos por su peso", () => {
+    expect(findSame(twins, { ...newEntry("Ana"), weight: 9 })).toBe(twins.items[1]);
+    expect(findSame(twins, newEntry("Ana"))).toBe(twins.items[0]);
+  });
+
+  it("no adivina si no se puede saber cuál es", () => {
+    expect(findSame(twins, { ...newEntry("Ana"), weight: 5 })).toBeUndefined();
+    expect(findSame(twins, newEntry("Benja"))).toBeUndefined();
+  });
+
+  it("con un solo nombre igual, sirve aunque le hayan cambiado el peso", () => {
+    expect(findSame(twins, { ...newEntry("Cata"), weight: 5 })).toBe(twins.items[2]);
   });
 });
 
