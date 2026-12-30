@@ -1,0 +1,135 @@
+---
+/** La ruleta en el círculo central y la llave que sale de ella. */
+import WheelDrawing from "./WheelDrawing.astro";
+
+interface Props {
+  label: string;
+}
+
+const names = ["Cata", "Benja", "Javi", "Nico", "Fran", "Seba", "Anto", "Mati"];
+---
+
+<div class="court" role="img" aria-label={Astro.props.label}>
+  <svg class="wide" viewBox="0 0 780 746" preserveAspectRatio="xMaxYMid" aria-hidden="true">
+    <path class="center" d="M250 -900V1700"></path>
+    <path class="line" d="M540 373V613H602M780 533H602V693H780"></path>
+    <path class="match" d="M780 53H602V213H780"></path>
+    <path class="run" pathLength="1" d="M485 373H540V133H602"></path>
+    <path class="pointer" d="M478 373l44 -23v46z"></path>
+    <text class="won" x="624" y="105">Javi</text>
+    <text x="624" y="197">Seba</text>
+    <text x="624" y="585">Cata</text>
+    <text x="624" y="677">Nico</text>
+    <g transform="translate(250 373)">
+      <WheelDrawing names={names} radius={235} winner={2} winnerAt={90} />
+    </g>
+  </svg>
+  <svg class="tall" viewBox="0 0 360 590" aria-hidden="true">
+    <path class="center" d="M-900 180H1300"></path>
+    <path class="line" d="M180 400H270V442M194 560V442H346V560"></path>
+    <path class="match" d="M14 560V442H166V560"></path>
+    <path class="run" pathLength="1" d="M180 345V400H90V442"></path>
+    <path class="pointer" d="M180 340l-19 36h38z"></path>
+    <text class="won" x="32" y="490">Javi</text>
+    <text x="32" y="548">Seba</text>
+    <text x="212" y="490">Cata</text>
+    <text x="212" y="548">Nico</text>
+    <g transform="translate(180 180)">
+      <WheelDrawing names={names} radius={165} winner={2} winnerAt={180} textSize={36} />
+    </g>
+  </svg>
+</div>
+
+<script>
+  // En pantallas chicas el dibujo queda más abajo: el giro espera a que se vea
+  for (const court of document.querySelectorAll(".court")) {
+    court.classList.add("waiting");
+    const observer = new IntersectionObserver((entries) => {
+      if (!entries.some((entry) => entry.isIntersecting)) return;
+      court.classList.remove("waiting");
+      observer.disconnect();
+    });
+    court.querySelectorAll(".pointer").forEach((pointer) => observer.observe(pointer));
+  }
+</script>
+
+<style>
+  svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+  .wide {
+    display: none;
+  }
+  .tall {
+    max-width: 30rem;
+    margin-inline: auto;
+  }
+  path {
+    fill: none;
+    stroke-width: 7;
+  }
+  .center,
+  .line {
+    stroke: var(--color-line);
+  }
+  .run {
+    stroke: var(--color-yellow);
+    stroke-dasharray: 1;
+  }
+  .match {
+    stroke: var(--color-yellow);
+  }
+  .pointer {
+    fill: var(--color-yellow);
+  }
+  text {
+    fill: var(--color-line);
+    font-family: var(--font-display);
+    font-size: 44px;
+    font-weight: 800;
+  }
+  .won {
+    fill: var(--color-yellow);
+  }
+  @media (width >= 64rem) {
+    .wide {
+      display: block;
+    }
+    .tall {
+      display: none;
+    }
+  }
+  /* Un solo momento animado: gira, sale uno y la línea lo lleva a su partido */
+  @media (prefers-reduced-motion: no-preference) {
+    svg :global(.wheel-spin) {
+      animation: spin 2.4s cubic-bezier(0.12, 0.75, 0.12, 1) both;
+    }
+    .run {
+      animation: run 0.7s 2.1s cubic-bezier(0.3, 0, 0.2, 1) both;
+    }
+    .won {
+      animation: won 0.3s 2.7s both;
+    }
+    .waiting :global(*) {
+      animation-play-state: paused;
+    }
+  }
+  @keyframes spin {
+    from {
+      transform: rotate(-1090deg);
+    }
+  }
+  @keyframes run {
+    from {
+      stroke-dashoffset: 1;
+    }
+  }
+  @keyframes won {
+    from {
+      fill: var(--color-line);
+    }
+  }
+</style>

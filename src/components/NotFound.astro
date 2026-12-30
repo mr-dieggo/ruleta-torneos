@@ -1,0 +1,90 @@
+---
+import { routes, type Lang } from "../i18n/routes";
+import { ui } from "../i18n/ui";
+import Layout from "../layouts/Layout.astro";
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const t = ui[lang];
+---
+
+<Layout lang={lang} page="home" title={`${t.notFound.title} · ${t.site}`}>
+  <section>
+    <h1>{t.notFound.heading}</h1>
+    <p>{t.notFound.lead}</p>
+    <a class="btn btn-fill" href={routes.home[lang]}>{t.notFound.back}</a>
+    {/* La línea de la cancha y la pelota al otro lado */}
+    <svg class="tall" viewBox="0 0 360 210" aria-hidden="true">
+      <path d="M-400 30H1400"></path>
+      <path class="bounce" d="M20 30C70 40 105 90 118 160C140 100 185 95 212 146"></path>
+      <circle cx="258" cy="158" r="42"></circle>
+    </svg>
+    <svg class="wide" viewBox="0 0 520 420" aria-hidden="true">
+      <path d="M-20 -400V300H-1600"></path>
+      <path class="bounce" d="M-20 210C60 60 130 60 190 230C230 130 280 130 320 262"></path>
+      <circle cx="372" cy="268" r="52"></circle>
+    </svg>
+  </section>
+</Layout>
+
+<style>
+  section {
+    position: relative;
+    display: grid;
+    justify-items: start;
+    align-content: center;
+    gap: 1.75rem;
+    min-height: min(44rem, calc(100svh - 9rem));
+    overflow: hidden;
+    padding: 3rem var(--gutter);
+  }
+  h1 {
+    max-width: 6em;
+    color: var(--color-yellow);
+    font-size: clamp(4rem, 13vw, 10rem);
+  }
+  p {
+    font-size: 1.375rem;
+  }
+  svg {
+    overflow: visible;
+  }
+  .tall {
+    width: min(100%, 24rem);
+    margin-top: 1.5rem;
+  }
+  .wide {
+    display: none;
+  }
+  path {
+    fill: none;
+    stroke: var(--color-line);
+    stroke-width: 7;
+  }
+  .bounce {
+    stroke: var(--color-orange);
+    stroke-dasharray: 4 18;
+    stroke-linecap: round;
+  }
+  circle {
+    fill: var(--color-orange);
+  }
+  @media (width >= 64rem) {
+    section {
+      padding-bottom: 14rem;
+    }
+    .tall {
+      display: none;
+    }
+    .wide {
+      display: block;
+      position: absolute;
+      right: 0;
+      bottom: 0;
+      width: 38vw;
+    }
+  }
+</style>

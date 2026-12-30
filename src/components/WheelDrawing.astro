@@ -1,0 +1,91 @@
+---
+/** Ruleta dibujada dentro de un <svg>, con centro en 0,0. No es la herramienta. */
+import { labelTurn, pointAt, sectorPath, sectors } from "../lib/wheel";
+
+interface Props {
+  names: string[];
+  weights?: number[];
+  radius: number;
+  winner?: number;
+  /** Sector vacío: ese nombre ya salió. */
+  gone?: number;
+  /** Ángulo donde queda el ganador (90 = derecha, 180 = abajo). */
+  winnerAt?: number;
+  textSize?: number;
+}
+
+const {
+  names,
+  weights = names.map(() => 1),
+  radius,
+  winner,
+  gone,
+  winnerAt,
+  textSize = 40,
+} = Astro.props;
+const list = sectors(weights);
+const turn = winner !== undefined && winnerAt !== undefined ? winnerAt - list[winner]!.mid : 0;
+---
+
+<g class="wheel-spin">
+  <g transform={`rotate(${turn})`}>
+    {
+      list.map((s, i) => (
+        <path
+          class:list={["sector", { winner: i === winner, gone: i === gone }]}
+          d={sectorPath(s, radius)}
+        />
+      ))
+    }
+    <circle class="rim" r={radius} />
+    {
+      list.map((s, i) => {
+        if (i === gone) return null;
+        const p = pointAt(s.mid, radius * 0.67);
+        return (
+          <text
+            class:list={{ winner: i === winner }}
+            font-size={textSize}
+            dy="0.33em"
+            transform={`translate(${p.x} ${p.y}) rotate(${labelTurn(s.mid, turn)})`}
+          >
+            {names[i]}
+          </text>
+        );
+      })
+    }
+  </g>
+</g>
+<circle class="hub" r={radius * 0.135}></circle>
+
+<style>
+  .sector {
+    fill: var(--wheel-fill, var(--color-wheel));
+    stroke: var(--wheel-line, var(--color-line));
+    stroke-width: 5;
+    stroke-linejoin: round;
+  }
+  .sector.winner {
+    fill: var(--color-yellow);
+  }
+  .sector.gone {
+    fill: transparent;
+  }
+  .rim {
+    fill: none;
+    stroke: var(--wheel-rim, var(--color-line));
+    stroke-width: 9;
+  }
+  .hub {
+    fill: var(--wheel-hub, var(--color-orange));
+  }
+  text {
+    fill: var(--color-line);
+    font-family: var(--font-display);
+    font-weight: 800;
+    text-anchor: middle;
+  }
+  text.winner {
+    fill: var(--color-ink);
+  }
+</style>

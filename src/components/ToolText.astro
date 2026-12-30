@@ -1,0 +1,88 @@
+---
+import { anchors, ready, routes, type Lang, type Tool } from "../i18n/routes";
+import { ui } from "../i18n/ui";
+
+interface Props {
+  lang: Lang;
+  tool: Tool;
+}
+
+const { lang, tool } = Astro.props;
+const t = ui[lang];
+const text = t.tools[tool];
+---
+
+<div class="intro">
+  <h2 id={`${anchors[tool][lang]}-titulo`}>{text.name}</h2>
+  {!ready[tool] && <p class="status">{t.notReady}</p>}
+  <p>{text.lead}</p>
+</div>
+<dl>
+  {
+    text.items.map((item) => (
+      <div>
+        <dt>{item.name}</dt>
+        <dd>{item.text}</dd>
+      </div>
+    ))
+  }
+</dl>
+<div class="end">
+  <p>{text.note}</p>
+  {
+    ready[tool] && (
+      <a class="btn btn-line" href={routes[tool][lang]}>
+        {text.open}
+      </a>
+    )
+  }
+</div>
+
+<style>
+  h2 {
+    font-size: clamp(5rem, 13vw, 11rem);
+    letter-spacing: -0.02em;
+  }
+  .intro p {
+    max-width: 27em;
+    margin-top: 1.25rem;
+    font-size: 1.375rem;
+    line-height: 1.35;
+  }
+  dl > div {
+    display: grid;
+    grid-template-columns: minmax(8.5rem, 13rem) 1fr;
+    align-items: baseline;
+    gap: 0 1.5rem;
+    padding-block: 0.9rem;
+    border-top: 3px solid var(--mark);
+  }
+  dl > div:last-child {
+    border-bottom: 3px solid var(--mark);
+  }
+  dt {
+    font-family: var(--font-display);
+    font-size: 2.25rem;
+    font-weight: 800;
+    line-height: 1;
+  }
+  .end {
+    display: grid;
+    justify-items: start;
+    gap: 1.25rem;
+  }
+  .end p {
+    max-width: 30em;
+  }
+  .intro .status {
+    text-wrap: balance;
+    margin-bottom: -0.75rem;
+    font-weight: 800;
+  }
+  @media (width < 30rem) {
+    dl > div {
+      grid-template-columns: 1fr;
+      gap: 0.25rem;
+    }
+  }
+</style>
