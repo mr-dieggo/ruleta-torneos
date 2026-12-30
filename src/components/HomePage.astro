@@ -47,7 +47,7 @@ const rounds = [
       <div class="area">
         <div>
           <p>{t.home.lead}</p>
-          {!ready.wheel && !ready.brackets && <p class="status">{t.home.status}</p>}
+          {!ready.brackets && <p class="status">{t.home.status}</p>}
         </div>
         <div class="actions">
           <a class="btn btn-fill" href={toolHref("wheel", lang)}>{ready.wheel ? wheel.open : wheel.see}</a>

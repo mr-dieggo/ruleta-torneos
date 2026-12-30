@@ -264,6 +264,24 @@ Una `dl` con líneas de 3px en `--mark` entre filas: nombre en letra condensada 
 - **Sobre naranjo:** `--wheel-fill` es `#062f2c` en claro y `#7a3318` en oscuro; `--wheel-line` y `--wheel-hub` usan `--color-orange`, y `--wheel-rim` usa `--mark`.
 - **Nombre que ya salió:** el sector queda vacío, deja ver el piso y conserva el borde.
 
+### Herramienta de la ruleta
+
+`src/components/wheel/` es la ruleta que se usa. La cancha (`.floor-teal`) lleva el resultado, la ruleta y el botón de girar; la lista de nombres va en el área naranja, a la derecha desde 64rem y debajo en pantallas chicas.
+
+- **Títulos:** 2,75rem fijos. Aquí manda la tarea, no el tamaño del título.
+- **Flecha:** a la derecha, amarilla con contorno tinta. El sector que queda bajo ella pasa a amarillo.
+- **Nombres:** se escriben desde el borde hacia el centro y giran con la ruleta, así que a la izquierda quedan de cabeza; frente a la flecha siempre se leen derechos. La letra se achica según el sector y el largo (`labelSize`).
+- **Resultado:** nombre en amarillo, de 4rem o menos según su largo. El alto es fijo para que la ruleta no salte.
+- **Giro:** 4,5s y se frena de a poco. Con `prefers-reduced-motion` el resultado sale sin girar.
+
+### Campos y estados
+
+- **Campo de texto:** borde de 3px en `--mark`, fondo del piso, esquinas rectas y 3rem de alto mínimo. La etiqueta va siempre visible, encima.
+- **Fila editable:** el nombre se corrige en la misma fila; al pasar el puntero aparece una línea en `--fg`. El botón de borrar mide 3rem de lado.
+- **Botón chico (`.btn-small`):** 3rem de alto y 1,5rem de letra, para acciones dentro de una herramienta.
+- **No disponible:** opacidad 0,55. Se usa `aria-disabled` cuando el botón debe conservar el foco, y al lado se dice qué falta.
+- **Borrar todo:** no pide confirmación; ofrece «Deshacer».
+
 ### Llave dibujada
 
 `BracketDrawing.astro` también es una ilustración. Cada nombre va sobre su línea y el marcador, al final. La línea del ganador es más gruesa y su nombre, más pesado, así que el resultado no depende solo del color. Usa `--fg` y `--mark`, por lo que funciona en cualquier piso.

@@ -111,17 +111,34 @@
     background: var(--btn);
     color: var(--color-ink);
   }
-  .btn-fill:hover {
-    background: transparent;
-    color: var(--btn);
-  }
   .btn-line {
     --btn: var(--fg);
     color: var(--btn);
   }
-  .btn-line:hover {
-    background: var(--btn);
-    color: var(--bg);
+  /* En pantallas táctiles el color quedaría pegado después de tocar */
+  @media (hover: hover) {
+    .btn-fill:not([aria-disabled="true"]):hover {
+      background: transparent;
+      color: var(--btn);
+    }
+    .btn-line:enabled:hover,
+    a.btn-line:hover {
+      background: var(--btn);
+      color: var(--bg);
+    }
+  }
+
+  .btn[aria-disabled="true"] {
+    cursor: not-allowed;
+    opacity: 0.55;
+  }
+  .btn-small {
+    flex: none;
+    min-height: 3rem;
+    padding: 0.2rem 1.1rem 0.3rem;
+    border-width: 3px;
+    font-size: 1.5rem;
+    cursor: pointer;
   }
 
   .site-link {

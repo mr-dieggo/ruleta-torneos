@@ -49,7 +49,10 @@ Una ruta publicada no se cambia sin redirección.
 - `src/i18n/routes.ts`: rutas de los dos idiomas y qué herramientas están listas
   (`ready`). Al publicar una, cámbiala a `true` y la portada enlaza a su página.
 - `src/i18n/ui.ts`: todos los textos visibles.
-- `src/lib/`: lógica sin interfaz, con sus tests al lado.
+- `src/lib/`: lógica sin interfaz, con sus tests al lado. Todo sorteo usa
+  `randomInt` o `shuffle`, de `random.ts`.
+- `src/components/wheel/`: la ruleta, en Preact, con su CSS. Recibe los textos como
+  propiedad para no cargar los de todo el sitio.
 - `src/layouts/Layout.astro`: marco común y tema claro u oscuro.
 - `src/styles/global.css`: colores, tipografía y botones.
 
