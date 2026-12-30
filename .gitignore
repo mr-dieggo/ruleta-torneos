@@ -1,0 +1,36 @@
+# compilación
+dist/
+.astro/
+
+# dependencias
+node_modules/
+
+# registros
+*.log
+
+# variables de entorno y secretos
+.env
+.env.*
+.dev.vars*
+*.pem
+
+# solo se usa pnpm
+package-lock.json
+yarn.lock
+bun.lock*
+
+# agentes de IA (configuración local)
+.claude/
+.agents/
+.impeccable/
+skills-lock.json
+
+# editor
+.vscode/
+
+# wrangler
+.wrangler/
+
+# sistema operativo
+.DS_Store
+Thumbs.db

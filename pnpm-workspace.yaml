@@ -1,0 +1,14 @@
+# No instalar versiones publicadas hace menos de un día (en minutos)
+minimumReleaseAge: 1440
+
+# Guardar versiones exactas en package.json
+savePrefix: ""
+
+# svgo (de astro) y node-html-parser (de @astrojs/preact) aún piden versiones con
+# vulnerabilidades, y css-select 7 todavía admite domutils 4.0.2, que también las
+# tiene. Quitar las cuatro reglas juntas cuando `pnpm audit` pase sin ellas.
+overrides:
+  "svgo>css-what": "^8.1.0"
+  "svgo>css-select": "^7.0.0"
+  "node-html-parser>css-select": "^7.0.0"
+  "css-select>domutils": "^4.1.0"

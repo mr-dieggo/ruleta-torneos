@@ -1,0 +1,95 @@
+# AGENTS.md: ruleta y torneos
+
+> Reglas y contexto para agentes y desarrolladores. La presentación del proyecto
+> está en [README.md](README.md).
+
+## Resumen
+
+Sitio bilingüe con dos herramientas independientes: una ruleta para sorteos y un
+generador de torneos. Se publicará en `https://play.mrdieggo.dev`.
+
+Es un sitio estático: no hay servidor, cuentas ni base de datos. Lo que crea cada
+persona se guarda en el `localStorage` de su navegador.
+
+El trabajo está dividido en los issues del repositorio, con un PR por issue.
+
+## Comandos
+
+Requiere Node.js 22 (desde 22.23.4), 24 o 26 en adelante. Solo se usa pnpm, en la
+versión que fija `packageManager` en `package.json`: no uses npm ni yarn, ni
+agregues sus archivos de bloqueo.
+
+```bash
+pnpm install
+pnpm dev        # servidor de desarrollo
+pnpm typecheck  # revisa los tipos
+pnpm test       # ejecuta los tests
+pnpm build      # compila en dist/
+pnpm preview    # sirve lo compilado
+```
+
+Un solo test: `pnpm test ruta/al/archivo.test.ts -t "nombre"`.
+
+Antes de abrir un PR deben pasar `pnpm typecheck`, `pnpm test` y `pnpm build`.
+
+## Rutas
+
+| Página | Español | Inglés |
+|---|---|---|
+| Portada | `/` | `/en/` |
+| Ruleta | `/ruleta/` | `/en/wheel/` |
+| Torneos | `/torneos/` | `/en/brackets/` |
+
+Una ruta publicada no se cambia sin redirección.
+
+## Código
+
+- La lógica (sorteo, llaves, tablas, validación) va en archivos TypeScript sin
+  interfaz ni acceso al navegador, con tests.
+- Preact se usa solo dentro de las dos herramientas. Lo demás es Astro, sin
+  JavaScript en el navegador salvo que haga falta.
+- La ruleta y los torneos funcionan cada uno por su cuenta. Llevar resultados de
+  la ruleta a un torneo es opcional.
+- Justifica cada dependencia nueva. `pnpm-workspace.yaml` evita instalar versiones
+  publicadas hace menos de un día: no lo desactives.
+
+## Textos
+
+- Todo texto visible existe en español y en inglés, y los dos dicen lo mismo.
+- El nombre, los textos y el diseño son propios: no se copian de otros sitios.
+
+## Sorteos y torneos
+
+- Los sorteos usan `crypto.getRandomValues`, sin sesgo. Nunca `Math.random()`.
+- El resultado que se anuncia es siempre el que se ve en pantalla.
+- Corregir un resultado actualiza los partidos que dependían de él. Si se van a
+  borrar marcadores, se avisa antes.
+
+## Seguridad y privacidad
+
+- Los enlaces compartidos, los archivos importados y lo que hay en `localStorage`
+  no son de confianza: valida su forma y su tamaño antes de usarlos.
+- Nunca insertes esos datos como HTML (`set:html`, `innerHTML`,
+  `dangerouslySetInnerHTML`).
+- Los datos de un enlace compartido van en el fragmento (`#`) de la URL, que no
+  llega al servidor.
+- Un dato dañado muestra un aviso y no borra lo que la persona ya tenía guardado.
+- Nunca subas secretos ni archivos `.env`.
+
+## Accesibilidad y rendimiento
+
+- WCAG 2.2 AA: todo se puede usar con teclado, con foco visible, nombre accesible
+  y contraste suficiente en los dos temas.
+- Los resultados se anuncian a los lectores de pantalla.
+- Con `prefers-reduced-motion` no hay animaciones de giro ni de celebración.
+- Metas: Lighthouse de 95 o más en móvil y menos de 50 KB de JavaScript
+  comprimido por herramienta.
+
+## Ramas, commits y PR
+
+- `main` solo recibe cambios por PR, con squash.
+- Una rama por issue: `feat/ruleta-basica`, `chore/base-del-proyecto`.
+- Conventional Commits en español: `feat:`, `fix:`, `docs:`, `chore:`.
+- El PR lleva Resumen, `Closes #N`, Cambios y Cómo se probó.
+- Los agentes no hacen commit, push ni PR: entregan los textos y la lista de
+  archivos.

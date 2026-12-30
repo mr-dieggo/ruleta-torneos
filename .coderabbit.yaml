@@ -1,0 +1,35 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+language: es
+tone_instructions: >-
+  Sé breve y directo. Comenta solo lo que cambia el resultado para quien usa el
+  sitio o lo que puede fallar; evita elogios y preferencias de estilo.
+
+reviews:
+  profile: chill
+  # Menos ruido en el resumen: es un sitio pequeño con una sola persona
+  sequence_diagrams: false
+  estimate_code_review_effort: false
+  related_issues: false
+  related_prs: false
+  suggested_labels: false
+  suggested_reviewers: false
+  in_progress_fortune: false
+
+  path_filters:
+    - "!pnpm-lock.yaml"
+
+  path_instructions:
+    - path: "**"
+      instructions: |
+        Las reglas del proyecto están en `AGENTS.md`: avisa si el cambio las
+        incumple.
+    - path: "src/**"
+      instructions: |
+        Sitio estático bilingüe con Astro, Preact y Tailwind 4: español en `/` e
+        inglés en `/en/`. No hay servidor ni cuentas.
+        - Los textos en español y en inglés dicen lo mismo.
+        - Los datos de enlaces compartidos, archivos importados y `localStorage`
+          no son de confianza: se validan antes de usarlos y nunca se insertan
+          como HTML.
+        - Revisa accesibilidad: teclado, foco visible, nombre accesible,
+          contraste en los dos temas y `prefers-reduced-motion`.
