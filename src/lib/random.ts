@@ -19,6 +19,12 @@ export function randomInt(max: number, fill: FillRandom = secure): number {
   return value[0]! % max;
 }
 
+/** Posición al azar: con peso 2 hay el doble de opciones que con peso 1. Los pesos son enteros. */
+export function randomIndex(weights: readonly number[], fill?: FillRandom): number {
+  let left = randomInt(weights.reduce((sum, weight) => sum + weight, 0), fill);
+  return weights.findIndex((weight) => (left -= weight) < 0);
+}
+
 /** Copia mezclada (Fisher-Yates): todos los órdenes tienen la misma probabilidad. */
 export function shuffle<T>(list: readonly T[], fill?: FillRandom): T[] {
   const copy = [...list];

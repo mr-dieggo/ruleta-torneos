@@ -266,21 +266,27 @@ Una `dl` con líneas de 3px en `--mark` entre filas: nombre en letra condensada 
 
 ### Herramienta de la ruleta
 
-`src/components/wheel/` es la ruleta que se usa. La cancha (`.floor-teal`) lleva el resultado, la ruleta y el botón de girar; la lista de nombres va en el área naranja, a la derecha desde 64rem y debajo en pantallas chicas.
+`src/components/wheel/` es la ruleta que se usa. La cancha (`.floor-teal`) lleva el resultado, la ruleta y el botón de girar; la lista de nombres va en el área naranja, a la derecha desde 64rem y debajo en pantallas chicas. El historial ocupa todo el ancho en un piso amarillo y aparece con el primer resultado.
 
 - **Títulos:** 2,75rem fijos. Aquí manda la tarea, no el tamaño del título.
 - **Flecha:** a la derecha, amarilla con contorno tinta. El sector que queda bajo ella pasa a amarillo.
 - **Nombres:** se escriben desde el borde hacia el centro y giran con la ruleta, así que a la izquierda quedan de cabeza; frente a la flecha siempre se leen derechos. La letra se achica según el sector y el largo (`labelSize`).
 - **Resultado:** nombre en amarillo, de 4rem o menos según su largo. Los larguísimos van en el color del texto, porque su letra puede bajar de 18,66px. En pantalla completa llega a 7rem, para leerlo de lejos. El alto es fijo para que la ruleta no salte.
+- **Debajo del botón:** una línea que depende del modo: cuántos quedan o los puntos de quien ganó. Conserva su alto cuando está vacía.
+- **Eliminación:** quien sale sigue bajo la flecha hasta el próximo giro, para que el resultado se vea. En la lista queda tachado y con «Ya salió». Cuando queda uno, el botón pasa a «Volver a empezar».
+- **Pesos:** apagados por defecto. Al activarlos aparece un número de 1 a 99 en cada fila.
+- **Enlace compartido:** si ya hay una lista, una franja amarilla arriba pregunta antes de reemplazarla.
+- **Sonido:** apagado por defecto. Un golpe por cada línea que pasa por la flecha y dos notas al final.
 - **Giro:** 4,5s y se frena de a poco. Con `prefers-reduced-motion` el resultado sale sin girar.
 
 ### Campos y estados
 
 - **Campo de texto:** borde de 3px en `--mark`, fondo del piso, esquinas rectas y 3rem de alto mínimo. La etiqueta va siempre visible, encima.
 - **Fila editable:** el nombre se corrige en la misma fila; al pasar el puntero aparece una línea en `--fg`. El botón de borrar mide 3rem de lado.
+- **Modos:** una tira con borde de 3px partida en tres; el elegido va relleno con `--fg` y debajo se explica qué hace.
 - **Botón chico (`.btn-small`):** 3rem de alto y 1,5rem de letra, para acciones dentro de una herramienta.
 - **No disponible:** opacidad 0,55. Se usa `aria-disabled` cuando el botón debe conservar el foco, y al lado se dice qué falta.
-- **Borrar todo:** no pide confirmación; ofrece «Deshacer».
+- **Borrar todo, volver a empezar y borrar historial:** no piden confirmación; ofrecen «Deshacer».
 
 ### Llave dibujada
 
