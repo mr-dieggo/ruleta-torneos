@@ -271,7 +271,7 @@ Una `dl` con líneas de 3px en `--mark` entre filas: nombre en letra condensada 
 - **Títulos:** 2,75rem fijos. Aquí manda la tarea, no el tamaño del título.
 - **Flecha:** a la derecha, amarilla con contorno tinta. El sector que queda bajo ella pasa a amarillo.
 - **Nombres:** se escriben desde el borde hacia el centro y giran con la ruleta, así que a la izquierda quedan de cabeza; frente a la flecha siempre se leen derechos. La letra se achica según el sector y el largo (`labelSize`).
-- **Resultado:** nombre en amarillo, de 4rem o menos según su largo. El alto es fijo para que la ruleta no salte.
+- **Resultado:** nombre en amarillo, de 4rem o menos según su largo. En pantalla completa llega a 7rem, para leerlo de lejos. El alto es fijo para que la ruleta no salte.
 - **Giro:** 4,5s y se frena de a poco. Con `prefers-reduced-motion` el resultado sale sin girar.
 
 ### Campos y estados

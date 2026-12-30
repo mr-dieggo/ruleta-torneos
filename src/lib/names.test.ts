@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cleanName, MAX_LENGTH, MAX_NAMES, parseNames, readNames, serializeNames } from "./names";
+import { cleanName, cut, MAX_LENGTH, MAX_NAMES, parseNames, readNames, serializeNames } from "./names";
 
 describe("nombres", () => {
   it("deja cada nombre en una línea, sin espacios de sobra", () => {
@@ -9,6 +9,22 @@ describe("nombres", () => {
 
   it("corta los nombres muy largos sin partir un emoji", () => {
     expect(cleanName("😀".repeat(MAX_LENGTH + 5))).toBe("😀".repeat(MAX_LENGTH));
+  });
+
+  it("no parte emojis compuestos, banderas ni acentos en el límite", () => {
+    const almost = "a".repeat(MAX_LENGTH - 1);
+    for (const last of ["👩‍💻", "🇨🇱", "e\u0301"]) {
+      expect(cleanName(almost + last)).toBe(almost);
+      expect(cut(`ab${last}`, 2 + Array.from(last).length)).toBe(`ab${last}`);
+    }
+  });
+
+  it("limpiar dos veces da lo mismo, también si lo visible queda fuera del recorte", () => {
+    const hidden = "\u3164".repeat(MAX_LENGTH);
+    expect(parseNames(`${hidden}Ana\nBenja`)).toEqual(["Benja"]);
+    for (const text of [`${hidden}Ana`, `${"a".repeat(59)} b`, "\u202e x \u200b"]) {
+      expect(cleanName(cleanName(text))).toBe(cleanName(text));
+    }
   });
 
   it("descarta los nombres que no se verían y las marcas que los darían vuelta", () => {

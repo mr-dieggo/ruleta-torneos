@@ -1,6 +1,7 @@
+import type { TargetedInputEvent } from "preact";
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import type { WheelText } from "../../i18n/ui";
-import { cleanName, MAX_LENGTH, MAX_NAMES, MAX_TEXT, parseNames, readNames, serializeNames } from "../../lib/names";
+import { cleanName, cut, MAX_LENGTH, MAX_NAMES, MAX_TEXT, parseNames, readNames, serializeNames } from "../../lib/names";
 import { randomInt, shuffle } from "../../lib/random";
 import { labelSize, labelWidth, landingTurn, pointAt, sectorAt, sectorPath, sectors } from "../../lib/wheel";
 import "./wheel-tool.css";
@@ -14,6 +15,8 @@ const STILL_MS = 150;
 /** Tiempo para leer el resultado antes de traer la lista que cambió en otra pestaña. */
 const HOLD_MS = 5000;
 const LABEL_LETTERS = 26;
+/** Ancho en em desde el que el resultado se corta en cualquier letra para no salir de su espacio. */
+const LONG_NAME = 20;
 const EXAMPLE = ["Cata", "Benja", "Javi", "Nico", "Fran", "Seba", "Anto", "Mati"];
 
 interface Item {
@@ -39,8 +42,17 @@ const fill = (text: string, values: Record<string, string | number>) =>
   text.replace(/\{(\w+)\}/g, (_, key: string) => String(values[key]));
 
 function shorten(name: string): string {
-  const letters = Array.from(name);
-  return letters.length > LABEL_LETTERS ? `${letters.slice(0, LABEL_LETTERS - 1).join("").trim()}…` : name;
+  return Array.from(name).length > LABEL_LETTERS ? `${cut(name, LABEL_LETTERS - 1).trim()}…` : name;
+}
+
+/** Valor del campo con el largo máximo. No recorta mientras se compone una letra (acentos, japonés). */
+function limitedValue(event: TargetedInputEvent<HTMLInputElement>): string {
+  const input = event.currentTarget;
+  if (!event.isComposing) {
+    const short = cut(input.value, MAX_LENGTH);
+    if (short !== input.value) input.value = short;
+  }
+  return input.value;
 }
 
 export default function WheelTool({ t }: { t: WheelText }) {
@@ -59,7 +71,9 @@ export default function WheelTool({ t }: { t: WheelText }) {
   const undoButton = useRef<HTMLButtonElement>(null);
   const list = useRef<HTMLUListElement>(null);
   const timer = useRef(0);
-  /** Otra pestaña guardó cambios durante el giro. */
+  /** La lista no se puede reemplazar: gira o muestra el resultado. Vale desde el clic, antes de dibujar. */
+  const busy = useRef(false);
+  /** Otra pestaña guardó cambios mientras tanto. */
   const stale = useRef(false);
 
   const spinning = phase === "spin" || phase === "still";
@@ -76,13 +90,16 @@ export default function WheelTool({ t }: { t: WheelText }) {
   }
 
   function load() {
+    busy.current = false;
     stale.current = false;
     setPhase("idle");
-    let saved: string | null = null;
+    let saved: string | null;
     try {
       saved = localStorage.getItem(STORAGE_KEY);
     } catch {
+      // Sin acceso a lo guardado, sigue la lista que está a la vista
       setCanSave(false);
+      return;
     }
     const names = saved === null ? [] : readNames(saved);
     if (names) setItems(toItems(names));
@@ -95,22 +112,19 @@ export default function WheelTool({ t }: { t: WheelText }) {
     load();
     setCanExpand(document.fullscreenEnabled === true);
     const onFullscreen = () => setExpanded(document.fullscreenElement === stage.current);
+    const onStorage = (event: StorageEvent) => {
+      if (event.key !== STORAGE_KEY && event.key !== null) return;
+      if (busy.current) stale.current = true;
+      else load();
+    };
     document.addEventListener("fullscreenchange", onFullscreen);
+    addEventListener("storage", onStorage);
     return () => {
+      removeEventListener("storage", onStorage);
       document.removeEventListener("fullscreenchange", onFullscreen);
       clearTimeout(timer.current);
     };
   }, []);
-
-  useEffect(() => {
-    const onStorage = (event: StorageEvent) => {
-      if (event.key !== STORAGE_KEY && event.key !== null) return;
-      if (locked) stale.current = true;
-      else load();
-    };
-    addEventListener("storage", onStorage);
-    return () => removeEventListener("storage", onStorage);
-  }, [locked]);
 
   useEffect(() => {
     if (notice?.undo) undoButton.current?.focus();
@@ -155,7 +169,8 @@ export default function WheelTool({ t }: { t: WheelText }) {
   }
 
   function spin() {
-    if (locked || !ready) return;
+    if (busy.current || !ready) return;
+    busy.current = true;
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const target = wheel[randomInt(active.length)]!;
     const next = landingTurn(target, turn, still ? 0 : LAPS, randomInt(1001) / 1000);
@@ -166,6 +181,7 @@ export default function WheelTool({ t }: { t: WheelText }) {
     timer.current = window.setTimeout(() => {
       // Se anuncia el sector que quedó bajo la flecha, no el sorteado por separado
       setWinner(active[sectorAt(wheel, next)]!);
+      busy.current = stale.current;
       setPhase(stale.current ? "hold" : "idle");
       if (stale.current) timer.current = window.setTimeout(load, HOLD_MS);
     }, still ? STILL_MS : SPIN_MS);
@@ -192,7 +208,12 @@ export default function WheelTool({ t }: { t: WheelText }) {
           {winner ? (
             <>
               {t.result}{" "}
-              <strong style={{ "--width": labelWidth(winner.name) }}>{winner.name}</strong>
+              <strong
+                class={labelWidth(winner.name) > LONG_NAME ? "long" : undefined}
+                style={{ "--width": labelWidth(winner.name) }}
+              >
+                {winner.name}
+              </strong>
             </>
           ) : spinning ? (
             t.spinning
@@ -262,16 +283,16 @@ export default function WheelTool({ t }: { t: WheelText }) {
                 id="nombre-nuevo"
                 ref={addInput}
                 value={draft}
-                maxLength={MAX_LENGTH}
                 autocomplete="off"
                 enterkeyhint="enter"
                 aria-describedby="nombre-ayuda"
-                onInput={(event) => setDraft(event.currentTarget.value)}
+                onInput={(event) => setDraft(limitedValue(event))}
                 onPaste={(event) => {
                   const text = event.clipboardData?.getData("text") ?? "";
-                  if (!/[\r\n]/.test(text.trim())) return;
+                  const tooLong = text.length > MAX_TEXT;
+                  if (!tooLong && !/[\r\n]/.test(text.trim())) return;
                   event.preventDefault();
-                  if (text.length > MAX_TEXT) setNotice(t.tooLong);
+                  if (tooLong) setNotice(t.tooLong);
                   else add(parseNames(text));
                 }}
               />
@@ -319,11 +340,10 @@ export default function WheelTool({ t }: { t: WheelText }) {
                   <li key={item.id}>
                     <input
                       value={item.name}
-                      maxLength={MAX_LENGTH}
                       autocomplete="off"
                       aria-label={fill(t.nameLabel, { n: i + 1 })}
                       onInput={(event) => {
-                        const name = event.currentTarget.value;
+                        const name = limitedValue(event);
                         change(items.map((other) => (other.id === item.id ? { ...other, name } : other)));
                       }}
                     />

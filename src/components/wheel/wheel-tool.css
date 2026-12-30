@@ -6,6 +6,8 @@
 
   /* La cancha: resultado, ruleta y botón */
   .stage {
+    /* Alto del nombre que salió */
+    --name: 4rem;
     display: grid;
     align-content: start;
     justify-items: center;
@@ -29,7 +31,6 @@
   }
   /* Alto fijo: la ruleta no se mueve al salir el resultado, por largo que sea el nombre */
   .result {
-    --name: 4rem;
     container-type: inline-size;
     display: grid;
     align-content: center;
@@ -42,10 +43,19 @@
     strong {
       color: var(--color-yellow);
       font-family: var(--font-display);
-      font-size: clamp(1.4rem, calc(95cqw / var(--width)), var(--name));
+      /* En una línea si cabe; si no, lo más grande que quepa en tres, cuatro o cinco */
+      --line: calc(90cqw / var(--width));
+      font-size: clamp(
+        max(min(1.4rem, 3 * var(--line)), min(1.1rem, 4 * var(--line)), min(0.9rem, 5 * var(--line))),
+        calc(95cqw / var(--width)),
+        var(--name)
+      );
       font-weight: 900;
       line-height: 1;
       overflow-wrap: anywhere;
+    }
+    .long {
+      word-break: break-all;
     }
   }
   .wheel {
@@ -99,16 +109,14 @@
     min-width: 12rem;
   }
   .stage:fullscreen {
+    --name: clamp(4rem, 9vh, 7rem);
     align-content: center;
     overflow: auto;
 
     .wheel {
       max-width: none;
-      height: calc(100vh - 16rem - clamp(4rem, 9vh, 7rem));
+      height: calc(100vh - 16rem - var(--name));
       max-height: none;
-    }
-    .result {
-      --name: clamp(4rem, 9vh, 7rem);
     }
   }
 
