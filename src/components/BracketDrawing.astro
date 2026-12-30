@@ -1,0 +1,75 @@
+---
+/** Llave de ejemplo, dibujada con líneas de cancha. No es la herramienta. */
+interface Slot {
+  name: string;
+  score?: number;
+  won?: boolean;
+}
+interface Props {
+  rounds: Slot[][];
+  width: number;
+  rowHeight: number;
+  textSize: number;
+}
+
+const { rounds, width, rowHeight, textSize } = Astro.props;
+const column = width / rounds.length;
+const height = rounds[0]!.length * rowHeight;
+const y = (round: number, i: number) => rowHeight * 2 ** round * (i + 0.5) + rowHeight * 0.35;
+const slots = rounds.flatMap((round, r) =>
+  round.map((slot, i) => ({ ...slot, r, i, x: r * column, y: y(r, i) })),
+);
+---
+
+<svg viewBox={`-4 0 ${width + 8} ${height + 8}`} aria-hidden="true">
+  {
+    slots.map((s) => {
+      const last = s.r === rounds.length - 1;
+      const end = s.x + column;
+      const next = last ? "" : `V${y(s.r + 1, Math.floor(s.i / 2))}`;
+      return <path class:list={{ won: s.won }} d={`M${s.x} ${s.y}H${end}${next}`} />;
+    })
+  }
+  {
+    slots.map((s) => (
+      <>
+        <text class:list={{ won: s.won }} x={s.x + 14} y={s.y - 11} font-size={textSize}>
+          {s.name}
+        </text>
+        {s.score !== undefined && (
+          <text class:list={["score", { won: s.won }]} x={s.x + column - 14} y={s.y - 11} font-size={textSize}>
+            {s.score}
+          </text>
+        )}
+      </>
+    ))
+  }
+</svg>
+
+<style>
+  svg {
+    display: block;
+    width: 100%;
+  }
+  path {
+    fill: none;
+    stroke: var(--mark);
+    stroke-width: 3;
+  }
+  path.won {
+    stroke-width: 8;
+    stroke-linejoin: round;
+  }
+  text {
+    fill: var(--fg);
+    font-family: var(--font-display);
+    font-weight: 600;
+  }
+  text.won {
+    font-weight: 900;
+  }
+  .score {
+    text-anchor: end;
+    font-variant-numeric: tabular-nums;
+  }
+</style>

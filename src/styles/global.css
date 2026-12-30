@@ -1,1 +1,135 @@
 @import "tailwindcss";
+
+/* Cancha multiuso: de día, el piso pintado; de noche, el piso oscuro y las mismas líneas */
+@theme {
+  --font-sans: "Sofia Sans Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Sofia Sans Extra Condensed Variable", "Arial Narrow", sans-serif;
+
+  --color-floor: light-dark(#0c7c74, #0a3531);
+  --color-wheel: light-dark(#0a5f59, #155a53);
+  --color-line: #f4fbf9;
+  --color-yellow: #ffd23f;
+  --color-orange: light-dark(#ff6b35, #ff7d4d);
+  --color-ink: #062f2c;
+}
+
+:root {
+  color-scheme: light dark;
+  --gutter: clamp(1.25rem, 3.4vw, 3rem);
+  --stroke: clamp(5px, 0.5vw, 7px);
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    background: var(--bg);
+    color: var(--fg);
+    font-family: var(--font-sans);
+    font-size: 1.125rem;
+    font-weight: 500;
+    line-height: 1.45;
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    font-weight: 900;
+    line-height: 0.86;
+    letter-spacing: -0.012em;
+    text-wrap: balance;
+  }
+  a {
+    text-underline-offset: 0.25em;
+    text-decoration-thickness: 2px;
+  }
+  :focus-visible {
+    outline: 3px solid var(--fg);
+    outline-offset: 4px;
+  }
+  ::selection {
+    background: var(--color-yellow);
+    color: var(--color-ink);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+  }
+}
+
+@layer components {
+  /* Cada zona de la cancha define su fondo, su texto y el color de sus líneas */
+  .floor-teal {
+    --bg: var(--color-floor);
+    --fg: var(--color-line);
+    --mark: var(--color-yellow);
+    background: var(--bg);
+    color: var(--fg);
+  }
+  .floor-orange {
+    --bg: light-dark(#ff6b35, #4d1e0c);
+    --fg: light-dark(#062f2c, #ffe9df);
+    --mark: light-dark(#062f2c, #ff7d4d);
+    background: var(--bg);
+    color: var(--fg);
+  }
+  .floor-yellow {
+    --bg: light-dark(#ffd23f, #453709);
+    --fg: light-dark(#062f2c, #fdf4d6);
+    --mark: light-dark(#062f2c, #ffd23f);
+    background: var(--bg);
+    color: var(--fg);
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    min-height: 3.5rem;
+    padding: 0.4rem 1.6rem 0.5rem;
+    border: 4px solid var(--btn);
+    border-radius: 99px;
+    font-family: var(--font-display);
+    font-size: 1.85rem;
+    font-weight: 800;
+    line-height: 1;
+    text-decoration: none;
+    transition:
+      background-color 0.15s,
+      color 0.15s;
+  }
+  .btn-fill {
+    --btn: var(--color-yellow);
+    background: var(--btn);
+    color: var(--color-ink);
+  }
+  .btn-fill:hover {
+    background: transparent;
+    color: var(--btn);
+  }
+  .btn-line {
+    --btn: var(--fg);
+    color: var(--btn);
+  }
+  .btn-line:hover {
+    background: var(--btn);
+    color: var(--bg);
+  }
+
+  .site-link {
+    padding-block: 0.35rem;
+    font-weight: 700;
+    text-decoration: none;
+  }
+  .site-link:hover {
+    text-decoration-line: underline;
+  }
+}

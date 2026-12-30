@@ -1,0 +1,86 @@
+---
+import "@fontsource-variable/sofia-sans";
+import "@fontsource-variable/sofia-sans-extra-condensed";
+import "../styles/global.css";
+import sansFont from "@fontsource-variable/sofia-sans/files/sofia-sans-latin-wght-normal.woff2?url";
+import displayFont from "@fontsource-variable/sofia-sans-extra-condensed/files/sofia-sans-extra-condensed-latin-wght-normal.woff2?url";
+import Footer from "../components/Footer.astro";
+import Header from "../components/Header.astro";
+import type { Lang, Page } from "../i18n/routes";
+import { ui } from "../i18n/ui";
+
+interface Props {
+  lang: Lang;
+  /** Página a la que lleva el selector de idioma. La 404 usa la portada. */
+  page: Page;
+  title: string;
+  description?: string;
+}
+
+const { lang, page, title, description } = Astro.props;
+const t = ui[lang];
+---
+
+<!doctype html>
+<html lang={lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    {description && <meta name="description" content={description} />}
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="preload" href={displayFont} as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href={sansFont} as="font" type="font/woff2" crossorigin />
+    <meta name="theme-color" content="#0c7c74" />
+    {/* Va en el <head> para que el tema se aplique antes del primer pintado */}
+    <script is:inline>
+      (() => {
+        const root = document.documentElement;
+        const bar = document.querySelector('meta[name="theme-color"]');
+        const system = matchMedia("(prefers-color-scheme: dark)");
+        let saved = null;
+        const valid = (v) => v === "light" || v === "dark";
+        const apply = (v) => {
+          root.dataset.theme = v;
+          bar.content = v === "dark" ? "#0a3531" : "#0c7c74";
+        };
+        const follow = () => {
+          if (!valid(saved)) apply(system.matches ? "dark" : "light");
+        };
+        const load = () => {
+          try {
+            saved = localStorage.getItem("theme");
+          } catch {}
+          if (valid(saved)) apply(saved);
+          else follow();
+        };
+        load();
+        system.addEventListener("change", follow);
+        // Al volver atrás o con otra pestaña abierta, el tema pudo cambiar
+        addEventListener("pageshow", (e) => e.persisted && load());
+        addEventListener("storage", load);
+        document.addEventListener("click", (e) => {
+          if (!e.target.closest?.("[data-theme-toggle]")) return;
+          saved = root.dataset.theme === "dark" ? "light" : "dark";
+          apply(saved);
+          try {
+            localStorage.setItem("theme", saved);
+          } catch {}
+        });
+      })();
+    </script>
+  </head>
+  <body class="floor-teal flex min-h-dvh flex-col">
+    <a
+      href="#contenido"
+      class="sr-only focus:not-sr-only focus:absolute focus:z-10 focus:m-3 focus:bg-yellow focus:px-4 focus:py-2 focus:font-bold focus:text-ink"
+    >
+      {t.skip}
+    </a>
+    <Header lang={lang} page={page} />
+    <main id="contenido" tabindex="-1" class="grow outline-none">
+      <slot />
+    </main>
+    <Footer lang={lang} />
+  </body>
+</html>

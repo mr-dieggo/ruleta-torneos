@@ -12,12 +12,14 @@
   "scripts": {
     "dev": "astro dev",
     "typecheck": "astro check",
-    "test": "vitest run --passWithNoTests",
+    "test": "vitest run",
     "build": "astro build",
     "preview": "astro preview"
   },
   "dependencies": {
     "@astrojs/preact": "6.1.7",
+    "@fontsource-variable/sofia-sans": "6.0.0",
+    "@fontsource-variable/sofia-sans-extra-condensed": "6.0.0",
     "@tailwindcss/vite": "4.3.5",
     "astro": "7.5.4",
     "preact": "11.3.0",

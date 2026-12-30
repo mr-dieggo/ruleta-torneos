@@ -1,0 +1,223 @@
+---
+import { anchors, ready, toolHref, type Lang } from "../i18n/routes";
+import { ui } from "../i18n/ui";
+import Layout from "../layouts/Layout.astro";
+import BracketDrawing from "./BracketDrawing.astro";
+import HeroCourt from "./HeroCourt.astro";
+import ToolText from "./ToolText.astro";
+import WheelDrawing from "./WheelDrawing.astro";
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const t = ui[lang];
+const { wheel, brackets } = t.tools;
+
+const rounds = [
+  [
+    { name: "Cata", score: 2, won: true },
+    { name: "Benja", score: 1 },
+    { name: "Javi", score: 3, won: true },
+    { name: "Nico", score: 0 },
+    { name: "Fran", score: 1 },
+    { name: "Seba", score: 2, won: true },
+    { name: "Anto", score: 0 },
+    { name: "Mati", score: 2, won: true },
+  ],
+  [
+    { name: "Cata", score: 1 },
+    { name: "Javi", score: 2, won: true },
+    { name: "Seba", score: 3, won: true },
+    { name: "Mati", score: 1 },
+  ],
+  [
+    { name: "Javi", score: 2, won: true },
+    { name: "Seba", score: 1 },
+  ],
+  [{ name: "Javi", won: true }],
+];
+---
+
+<Layout lang={lang} page="home" title={t.home.title} description={t.home.description}>
+  <section class="hero">
+    <div class="words">
+      <h1>{t.home.heading.map((line) => <span>{line} </span>)}</h1>
+      <div class="area">
+        <div>
+          <p>{t.home.lead}</p>
+          {!ready.wheel && !ready.brackets && <p class="status">{t.home.status}</p>}
+        </div>
+        <div class="actions">
+          <a class="btn btn-fill" href={toolHref("wheel", lang)}>{ready.wheel ? wheel.open : wheel.see}</a>
+          <a class="btn btn-line" href={toolHref("brackets", lang)}>{ready.brackets ? brackets.open : brackets.see}</a>
+        </div>
+      </div>
+    </div>
+    <div class="scene"><HeroCourt label={t.home.drawing} /></div>
+  </section>
+
+  <section id={anchors.wheel[lang]} class="tool floor-orange" aria-labelledby={`${anchors.wheel[lang]}-titulo`}>
+    <div class="column"><ToolText lang={lang} tool="wheel" /></div>
+    <div class="big-wheel" role="img" aria-label={wheel.drawing}>
+      <svg viewBox="-310 -310 620 620" aria-hidden="true">
+        <WheelDrawing
+          names={["Cata", "Benja", "Javi", "Nico", "Fran", "Seba"]}
+          weights={[1, 3, 1, 1.4, 1, 2]}
+          radius={300}
+          gone={3}
+          textSize={62}
+        />
+      </svg>
+    </div>
+  </section>
+
+  <section id={anchors.brackets[lang]} class="tool tool-brackets floor-yellow" aria-labelledby={`${anchors.brackets[lang]}-titulo`}>
+    <div class="spread"><ToolText lang={lang} tool="brackets" /></div>
+    <div role="img" aria-label={brackets.drawing}>
+      <div class="full"><BracketDrawing rounds={rounds} width={1340} rowHeight={62} textSize={42} /></div>
+      <div class="short"><BracketDrawing rounds={rounds.slice(1)} width={340} rowHeight={62} textSize={31} /></div>
+    </div>
+  </section>
+</Layout>
+
+<style>
+  .hero {
+    display: grid;
+    overflow: hidden;
+  }
+  .words {
+    display: grid;
+    align-content: space-between;
+    gap: 2.5rem;
+    padding-top: clamp(2.25rem, 5vw, 4rem);
+  }
+  h1 {
+    padding-inline: var(--gutter);
+    color: var(--color-yellow);
+    font-size: clamp(3.5rem, 19vw, 8.25rem);
+  }
+  h1 span {
+    display: block;
+  }
+  /* Área pintada que entra desde el borde de la cancha */
+  .area {
+    display: grid;
+    gap: 1.75rem;
+    margin-right: var(--gutter);
+    padding: 2.25rem 3.5rem 2.25rem var(--gutter);
+    border: var(--stroke) solid var(--color-orange);
+    border-left: 0;
+    border-radius: 0 9rem 9rem 0;
+  }
+  .area p {
+    max-width: 22em;
+    font-size: 1.375rem;
+    line-height: 1.35;
+  }
+  .area .status {
+    text-wrap: balance;
+    margin-top: 0.6rem;
+    font-weight: 800;
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.9rem 1.25rem;
+  }
+  .scene {
+    padding: 2.5rem var(--gutter);
+  }
+
+  .tool {
+    overflow: hidden;
+    border-top: var(--stroke) solid var(--color-line);
+    padding-block: clamp(3.5rem, 8vw, 7rem);
+    scroll-margin-top: -1px;
+  }
+  .column,
+  .spread {
+    display: grid;
+    gap: 2.5rem;
+    padding-inline: var(--gutter);
+  }
+  .tool-brackets {
+    display: grid;
+    gap: clamp(2.5rem, 5vw, 4.5rem);
+  }
+  .tool-brackets > [role="img"] {
+    padding-inline: var(--gutter);
+  }
+  .full {
+    display: none;
+  }
+  .big-wheel {
+    --wheel-line: var(--color-orange);
+    --wheel-rim: var(--mark);
+    --wheel-hub: var(--color-orange);
+    --wheel-fill: light-dark(#062f2c, #7a3318);
+    width: min(100%, 34rem);
+    margin: 3rem auto 0;
+    padding-inline: var(--gutter);
+  }
+
+  @media (width >= 48rem) {
+    .full {
+      display: block;
+    }
+    .short {
+      display: none;
+    }
+  }
+  @media (width >= 64rem) {
+    .hero {
+      grid-template-columns: 46fr 54fr;
+      min-height: min(46.5rem, calc(100svh - 9.5rem));
+    }
+    .words {
+      position: relative;
+      z-index: 0;
+    }
+    h1 {
+      padding-right: 0;
+      font-size: clamp(5.5rem, 9.2vw, 9.5rem);
+    }
+    .area {
+      z-index: -1;
+      margin-right: -0.25rem;
+      padding-block: 2.75rem;
+      padding-right: 4.25rem;
+      border-bottom: 0;
+      border-radius: 0 12rem 0 0;
+    }
+    .scene {
+      position: relative;
+      padding: 0 var(--gutter) 0 0;
+    }
+    .scene > :global(.court) {
+      position: absolute;
+      inset: 0 var(--gutter) 0 0;
+    }
+    .tool:not(.tool-brackets) {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      align-items: center;
+    }
+    .big-wheel {
+      width: min(100%, 48rem);
+      margin: 0 auto;
+    }
+    .spread {
+      grid-template-columns: 1fr 1fr;
+      column-gap: 5rem;
+      align-items: end;
+    }
+    .spread > :global(.end) {
+      grid-column: 1 / -1;
+      grid-template-columns: 1fr 1fr;
+      column-gap: 5rem;
+      align-items: center;
+    }
+  }
+</style>

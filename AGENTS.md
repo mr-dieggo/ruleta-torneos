@@ -42,6 +42,20 @@ Antes de abrir un PR deben pasar `pnpm typecheck`, `pnpm test` y `pnpm build`.
 
 Una ruta publicada no se cambia sin redirección.
 
+## Estructura
+
+- `src/pages/`: rutas en español; las de inglés, en `src/pages/en/`. Solo eligen
+  el idioma: el contenido está en `src/components/`.
+- `src/i18n/routes.ts`: rutas de los dos idiomas y qué herramientas están listas
+  (`ready`). Al publicar una, cámbiala a `true` y la portada enlaza a su página.
+- `src/i18n/ui.ts`: todos los textos visibles.
+- `src/lib/`: lógica sin interfaz, con sus tests al lado.
+- `src/layouts/Layout.astro`: marco común y tema claro u oscuro.
+- `src/styles/global.css`: colores, tipografía y botones.
+
+El producto está descrito en [PRODUCT.md](PRODUCT.md) y el diseño en
+[DESIGN.md](DESIGN.md): léelos antes de cambiar la interfaz.
+
 ## Código
 
 - La lógica (sorteo, llaves, tablas, validación) va en archivos TypeScript sin
