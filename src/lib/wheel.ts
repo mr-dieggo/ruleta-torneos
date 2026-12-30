@@ -42,3 +42,42 @@ export function labelTurn(mid: number, wheelTurn = 0): number {
 function round(n: number): number {
   return Math.round(n * 100) / 100 + 0;
 }
+
+/** Lugar de la flecha en la herramienta: a la derecha, donde los nombres se leen derechos. */
+export const POINTER = 90;
+
+/** Posición del sector que queda bajo la flecha con la ruleta girada `turn` grados. */
+export function sectorAt(list: readonly Sector[], turn: number): number {
+  const angle = (((POINTER - turn) % 360) + 360) % 360;
+  return list.findIndex((s) => angle >= s.start && angle < s.end);
+}
+
+/**
+ * Giro que deja el sector bajo la flecha después de `laps` vueltas o más, siempre
+ * hacia adelante. `within` (0 a 1) elige en qué parte del sector se detiene.
+ */
+export function landingTurn(sector: Sector, from: number, laps: number, within: number): number {
+  // Lejos de las líneas, para que nunca parezca que cayó en el vecino
+  const angle = sector.start + (sector.end - sector.start) * (0.12 + 0.76 * within);
+  const ahead = (((POINTER - angle - from) % 360) + 360) % 360;
+  return from + laps * 360 + ahead;
+}
+
+/** Ancho aproximado de un nombre en la letra de la ruleta, en em. */
+export function labelWidth(name: string): number {
+  return Array.from(name).reduce((sum, letter) => {
+    if (/\p{Extended_Pictographic}/u.test(letter)) return sum + 1.4;
+    if (letter.codePointAt(0)! >= 0x1100) return sum + 1.05;
+    return sum + (/[MWmw@%]/.test(letter) ? 0.65 : 0.44);
+  }, 0);
+}
+
+/** Tamaño de letra para que un nombre escrito desde el borde quepa en su sector. */
+export function labelSize(sector: Sector, width: number, radius: number): number {
+  const angle = Math.min(Math.PI, ((sector.end - sector.start) * Math.PI) / 180);
+  const edge = radius * 0.93;
+  // El sector se angosta hacia el centro: manda el alto donde termina el nombre
+  const byHeight = (edge * angle) / (1 + width * angle);
+  const byWidth = (radius * 0.74) / width;
+  return round(Math.min(radius * 0.16, byHeight, byWidth));
+}

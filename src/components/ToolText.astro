@@ -14,7 +14,7 @@ const text = t.tools[tool];
 
 <div class="intro">
   <h2 id={`${anchors[tool][lang]}-titulo`}>{text.name}</h2>
-  {!ready[tool] && <p class="status">{t.notReady}</p>}
+  {text.status && <p class="status">{text.status}</p>}
   <p>{text.lead}</p>
 </div>
 <dl>

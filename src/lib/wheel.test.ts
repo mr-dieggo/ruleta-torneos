@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { labelTurn, pointAt, sectorPath, sectors } from "./wheel";
+import { labelSize, labelTurn, labelWidth, landingTurn, POINTER, pointAt, sectorAt, sectorPath, sectors } from "./wheel";
 
 describe("sectors", () => {
   it("cubre la vuelta completa sin huecos ni solapes", () => {
@@ -41,5 +41,49 @@ describe("dibujo", () => {
         expect(seen <= 90 || seen >= 270).toBe(true);
       }
     }
+  });
+});
+
+describe("giro", () => {
+  it("se detiene siempre en el sector sorteado, desde cualquier posición", () => {
+    for (const count of [1, 2, 3, 7, 60, 100]) {
+      const list = sectors(new Array<number>(count).fill(1));
+      let turn = 0;
+      for (let winner = 0; winner < count; winner++) {
+        for (const within of [0, 0.37, 1]) {
+          const next = landingTurn(list[winner]!, turn, 5, within);
+          expect(sectorAt(list, next)).toBe(winner);
+          expect(next - turn).toBeGreaterThanOrEqual(5 * 360);
+          expect(next - turn).toBeLessThan(6 * 360);
+          turn = next;
+        }
+      }
+    }
+  });
+
+  it("también acierta con sectores de distinto tamaño", () => {
+    const list = sectors([1, 9, 0.5, 4]);
+    list.forEach((sector, i) => expect(sectorAt(list, landingTurn(sector, 1234.5, 5, 0.99))).toBe(i));
+  });
+
+  it("sin girar, la flecha marca el sector que está a la derecha", () => {
+    const list = sectors([1, 1, 1, 1]);
+    expect(list[sectorAt(list, 0)]!.start).toBe(POINTER);
+  });
+});
+
+describe("tamaño de los nombres", () => {
+  it("achica la letra con más nombres o nombres más largos, sin pasarse del radio", () => {
+    const [few] = sectors([1, 1, 1]);
+    const [many] = sectors(new Array<number>(100).fill(1));
+    expect(labelSize(few!, 2, 300)).toBe(48);
+    expect(labelSize(many!, 2, 300)).toBeLessThan(labelSize(few!, 2, 300));
+    expect(labelSize(few!, 10, 300) * 10).toBeLessThanOrEqual(300 * 0.74 + 0.1);
+  });
+
+  it("cuenta como más anchos los emojis, otros alfabetos y las letras anchas", () => {
+    expect(labelWidth("iiii")).toBeLessThan(labelWidth("WWWW"));
+    expect(labelWidth("WWWW")).toBeLessThan(labelWidth("山田太郎"));
+    expect(labelWidth("山田太郎")).toBeLessThan(labelWidth("🎲🎲🎲🎲"));
   });
 });

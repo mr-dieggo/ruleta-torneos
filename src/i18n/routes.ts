@@ -16,8 +16,8 @@ export const anchors: Record<Tool, Record<Lang, string>> = {
   brackets: { es: "torneos", en: "brackets" },
 };
 
-/** Herramientas que ya tienen página. Pasar a `true` al publicarlas (issues #3 y #7). */
-export const ready: Record<Tool, boolean> = { wheel: false, brackets: false };
+/** Herramientas que ya tienen página. Los torneos pasan a `true` en el issue #7. */
+export const ready: Record<Tool, boolean> = { wheel: true, brackets: false };
 
 /** Lleva a la herramienta o, si aún no existe, a su sección de la portada. */
 export function toolHref(tool: Tool, lang: Lang, isReady = ready[tool]): string {
