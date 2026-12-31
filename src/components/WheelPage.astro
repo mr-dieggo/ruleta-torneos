@@ -17,6 +17,12 @@ const { site, wheelTool } = ui[lang];
 
 <Layout lang={lang} page="wheel" title={`${wheelTool.title} · ${site}`} description={wheelTool.description}>
   <noscript><p class="no-script">{wheelTool.noScript}</p></noscript>
+  {/* Con una lista guardada o una que llega por enlace, la ruleta no salta al leerla */}
+  <script is:inline>
+    try {
+      if (/^#w=/.test(location.hash) || /"name":/.test(localStorage.getItem("wheel"))) document.documentElement.dataset.saved = "";
+    } catch {}
+  </script>
   <WheelTool client:load t={wheelTool} brackets={{ url: routes.brackets[lang], max: MAX_PLAYERS }} />
   <ToolHelp lang={lang} tool="wheel" />
 </Layout>

@@ -273,7 +273,8 @@ Una `dl` con líneas de 3px en `--mark` entre filas: nombre en letra condensada 
 - **Nombres:** se escriben desde el borde hacia el centro y giran con la ruleta, así que a la izquierda quedan de cabeza; frente a la flecha siempre se leen derechos. La letra se achica según el sector y el largo (`labelSize`).
 - **Resultado:** nombre en amarillo, de 4rem o menos según su largo. Los larguísimos van en el color del texto, porque su letra puede bajar de 18,66px. En pantalla completa llega a 7rem, para leerlo de lejos. El alto es fijo para que la ruleta no salte.
 - **Debajo del botón:** una línea que depende del modo: cuántos quedan o los puntos de quien ganó. Conserva su alto cuando está vacía.
-- **Eliminación:** quien sale sigue bajo la flecha hasta el próximo giro, para que el resultado se vea. En la lista queda tachado y con «Ya salió». Cuando queda uno, el botón pasa a «Volver a empezar».
+- **Menos de dos nombres:** bajo 64rem, donde el campo queda más abajo, en vez del botón de girar va «Agregar nombres», sobre la ruleta vacía, que lleva a él.
+- **Eliminación:** quien sale sigue bajo la flecha hasta el próximo giro, para que el resultado se vea. En la lista queda tachado y con «Ya salió». Cuando queda uno, el resultado y el sector amarillo son de esa persona; quien salió último queda bajo la flecha con el sector vacío y su nombre pasa a la línea de debajo del botón. Ahí el botón dice «Volver a empezar» y no atiende toques durante 1,5s, para no borrar el final por apuro.
 - **Pesos:** apagados por defecto. Al activarlos aparece un número de 1 a 99 en cada fila.
 - **Enlace compartido:** si ya hay una lista, una franja amarilla arriba pregunta antes de reemplazarla.
 - **Llevar a un torneo:** un enlace junto al historial, desde dos participantes. Abre la página de torneos con los resultados como participantes de un torneo por empezar.
@@ -287,7 +288,7 @@ Una `dl` con líneas de 3px en `--mark` entre filas: nombre en letra condensada 
 
 `src/components/brackets/` es el generador de torneos. La cancha (`.floor-teal`) lleva la llave y los participantes van en un piso amarillo.
 
-- **Formato:** simple, doble o liga, al principio del panel de participantes, con una frase que explica el elegido. Solo se muestran las opciones que sirven para ese formato.
+- **Formato:** simple, doble o liga, bajo el campo para agregar participantes, con una frase que explica el elegido. Solo se muestran las opciones que sirven para ese formato.
 - **Antes de empezar:** participantes a la derecha y vista previa a la izquierda, desde 64rem. En pantallas más chicas no hay vista previa. Si los cruces se sortean, la vista previa muestra «Por sortear».
 - **Al jugar:** la llave o la liga usa todo el ancho y los participantes quedan debajo, solo para corregir nombres.
 - **Partido:** dos filas con borde de 3px en blanco de línea sobre `--color-wheel`. La fila de quien ganó va en amarillo, con texto tinta y peso 900; la otra, en 600. Los nombres largos se cortan con puntos suspensivos; impresos pasan a otra línea.
@@ -296,6 +297,7 @@ Una `dl` con líneas de 3px en `--mark` entre filas: nombre en letra condensada 
 - **Liga:** una ronda a la vez en todos los anchos y la tabla al lado, desde 64rem, o debajo. Con participantes impares se dice quién descansa.
 - **Tabla:** filas separadas por líneas de 3px, nombres en la letra condensada que se parten en varias líneas y números con `tabular-nums` a la derecha. Debajo se explican las abreviaturas, el puntaje y los criterios de desempate.
 - **Bajo 48rem:** la llave muestra una ronda a la vez, con flechas de 3rem a los lados de su nombre.
+- **Ronda terminada:** donde se ve una ronda a la vez, bajo sus partidos aparece un botón que lleva a la que sigue y dice cuál es.
 - **Anotar un resultado:** ventana amarilla con una fila por participante. El marcador es opcional y el más alto marca a quien ganó, aunque se puede cambiar. En la liga hay una opción «Empate», que se marca sola con dos marcadores iguales.
 - **Corregir:** si hay resultados que dependen del partido, la ventana dice cuántos se borran y el botón también lo dice. Después se puede deshacer.
 - **Ganador:** su nombre sobre la llave o la tabla, igual que el resultado de la ruleta. Si una liga termina igualada en el primer lugar, se nombra a todos los que lo comparten.
@@ -312,6 +314,9 @@ Pasos y preguntas frecuentes, debajo de cada herramienta. Desde 64rem, dos colum
 - **Campo de texto:** borde de 3px en `--mark`, fondo del piso, esquinas rectas y 3rem de alto mínimo. La etiqueta va siempre visible, encima.
 - **Fila editable:** el nombre se corrige en la misma fila; al pasar el puntero aparece una línea en `--fg`. El botón de borrar mide 3rem de lado.
 - **Modos:** una tira con borde de 3px partida en dos o tres; el elegido va relleno con `--fg` y debajo se explica qué hace.
+- **Orden del panel:** primero el campo para agregar, después el modo o el formato y al final la lista con sus botones.
+- **Avisos:** en la ruleta, y al compartir o importar un torneo, salen junto al botón que se usó. Si quedan bajo el borde de la pantalla, la página se mueve lo justo para mostrarlos.
+- **Barra al pie:** bajo 64rem, mientras se recorre el panel y el botón principal no está a la vista, «Girar» o «Empezar» se repite al pie, sobre `.floor-teal` y con una línea arriba. Al girar desde ahí, la página sube a la ruleta.
 - **Botón chico (`.btn-small`):** 3rem de alto y 1,5rem de letra, para acciones dentro de una herramienta.
 - **No disponible:** opacidad 0,55. Se usa `aria-disabled` cuando el botón debe conservar el foco, y al lado se dice qué falta.
 - **Borrar todo, volver a empezar, borrar historial, borrar resultados y cambiar participantes:** no piden confirmación; ofrecen «Deshacer».

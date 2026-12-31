@@ -40,6 +40,8 @@ export interface WheelText {
   addLabel: string;
   addHint: string;
   add: string;
+  /** Lleva al campo, donde no está a la vista. */
+  addNames: string;
   example: string;
   nameLabel: string;
   remove: string;
@@ -144,6 +146,8 @@ export interface BracketText {
   match: string;
   previous: string;
   next: string;
+  /** Lleva a la ronda que sigue, al terminar una. */
+  goRound: string;
   tbd: string;
   drawn: string;
   bye: string;
@@ -340,6 +344,7 @@ export const ui: Record<Lang, Text> = {
       addLabel: "Agregar un nombre",
       addHint: "También puedes pegar una lista, con un nombre por línea.",
       add: "Agregar",
+      addNames: "Agregar nombres",
       example: "Probar con un ejemplo",
       nameLabel: "Nombre {n}",
       remove: "Borrar {name}",
@@ -440,6 +445,7 @@ export const ui: Record<Lang, Text> = {
       match: "Partido {n}",
       previous: "Ronda anterior",
       next: "Ronda siguiente",
+      goRound: "Sigue: {name}",
       tbd: "Por definir",
       drawn: "Por sortear",
       bye: "Pase libre",
@@ -675,6 +681,7 @@ export const ui: Record<Lang, Text> = {
       addLabel: "Add a name",
       addHint: "You can also paste a list, with one name per line.",
       add: "Add",
+      addNames: "Add names",
       example: "Try an example",
       nameLabel: "Name {n}",
       remove: "Delete {name}",
@@ -775,6 +782,7 @@ export const ui: Record<Lang, Text> = {
       match: "Match {n}",
       previous: "Previous round",
       next: "Next round",
+      goRound: "Up next: {name}",
       tbd: "To be decided",
       drawn: "To be drawn",
       bye: "Bye",

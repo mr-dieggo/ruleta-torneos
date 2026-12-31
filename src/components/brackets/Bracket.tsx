@@ -1,7 +1,7 @@
 import type { BracketText } from "../../i18n/ui";
 import { extraMatch, rounds, thirdMatch, type Draw, type Round } from "../../lib/bracket";
 import { fill } from "../shared/helpers";
-import Match, { type DrawProps } from "./Match";
+import Match, { type DrawingProps, type DrawProps } from "./Match";
 
 /** Nombre de una ronda. El corto se usa donde ya se ve a qué llave pertenece. */
 export function roundName(t: BracketText, draw: Draw, round: Round, short = false): string {
@@ -18,7 +18,7 @@ export function roundName(t: BracketText, draw: Draw, round: Round, short = fals
 }
 
 /** Llave de eliminación simple o, en la doble, la de ganadores con la gran final y la de perdedores. */
-export default function Bracket(props: DrawProps) {
+export default function Bracket(props: DrawingProps) {
   const { t, draw } = props;
   const list = rounds(draw);
   if (draw.format !== "double") return <Columns {...props} list={list} columns={list} />;
@@ -39,7 +39,7 @@ export default function Bracket(props: DrawProps) {
   );
 }
 
-function Columns({ list, columns, round = 0, ...props }: DrawProps & { list: Round[]; columns: Round[] }) {
+function Columns({ list, columns, round = 0, children, ...props }: DrawingProps & { list: Round[]; columns: Round[] }) {
   const { t, draw } = props;
   const Title = draw.format === "double" ? "h3" : "h2";
   return (
@@ -57,6 +57,7 @@ function Columns({ list, columns, round = 0, ...props }: DrawProps & { list: Rou
               ))}
               {c === columns.length - 1 && <Below {...props} part={column.part} final={column.matches[0]!} />}
             </ol>
+            {index === round && children}
           </section>
         );
       })}

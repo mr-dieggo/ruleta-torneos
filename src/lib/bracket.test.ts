@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  currentRound,
+  nextRound,
   bracketSize,
   createDraw,
   decodeLink,
@@ -404,5 +406,52 @@ describe("compartir", () => {
     });
     expect(decodeNew(encodeNames(Array.from({ length: 100 }, (_, i) => `N${i}`)))!.players).toHaveLength(MAX_PLAYERS);
     for (const bad of ["", "%%%", encodeNames(["", " "])]) expect(decodeNew(bad)).toBeNull();
+  });
+});
+
+describe("la ronda que sigue", () => {
+  const win = { winner: 0 as const, score: null };
+
+  it("no lleva al tercer lugar ni al segundo partido de la gran final: van bajo la final", () => {
+    let draw = single(4, "list", true);
+    for (const { matches } of rounds(draw)) for (const match of matches) draw = setResult(draw, match, win);
+    expect([pending(draw), nextRound(draw, 0), nextRound(draw, 1)]).toEqual([1, null, null]);
+
+    draw = make("double", 4);
+    const last = rounds(draw).length - 1;
+    for (const { matches } of rounds(draw).slice(0, -1)) for (const match of matches) draw = setResult(draw, match, win);
+    draw = setResult(draw, rounds(draw)[last]!.matches[0]!, { winner: 1, score: null });
+    expect([pending(draw), nextRound(draw, last - 1), nextRound(draw, last)]).toEqual([1, null, null]);
+  });
+
+  it("no hay hasta anotar todo lo que se puede jugar en la que está a la vista", () => {
+    let draw = single(4, "list", false);
+    expect(nextRound(draw, 0)).toBeNull();
+    const [first, second] = rounds(draw)[0]!.matches;
+    draw = setResult(draw, first!, win);
+    expect(nextRound(draw, 0)).toBeNull();
+    draw = setResult(draw, second!, win);
+    expect(nextRound(draw, 0)).toBe(1);
+    // En la final todavía no se anota nada
+    expect(nextRound(draw, 1)).toBeNull();
+    draw = setResult(draw, rounds(draw)[1]!.matches[0]!, win);
+    expect([nextRound(draw, 0), nextRound(draw, 1)]).toEqual([null, null]);
+  });
+
+  it.each(["single", "double", "league"] as const)("siguiéndola se juega entero un torneo %s", (format) => {
+    for (const count of [2, 3, 5, 6, 8, 13]) {
+      let draw = make(format, count);
+      let round = currentRound(draw);
+      for (let steps = 0; ; steps++) {
+        expect(steps).toBeLessThan(rounds(draw).length * 2);
+        for (const match of rounds(draw)[round]!.matches) {
+          if (isPlayable(draw, match) && !draw.results[match]) draw = setResult(draw, match, win);
+        }
+        const next = nextRound(draw, round);
+        if (next === null) break;
+        round = next;
+      }
+      expect(pending(draw)).toBe(0);
+    }
   });
 });
