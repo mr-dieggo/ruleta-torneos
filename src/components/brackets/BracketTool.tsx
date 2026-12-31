@@ -362,8 +362,8 @@ export default function BracketTool({ t }: { t: BracketText }) {
     if (saved && places(next)[0]!.length > 0 && first.length === 0) {
       requestAnimationFrame(() => result.current?.scrollIntoView({ block: "center" }));
     } else if (saved && nextRound(draw, round) === null) {
-      // Si con este terminó la ronda, que se vea el botón para seguir
-      requestAnimationFrame(() => nextButton.current?.scrollIntoView({ block: "nearest" }));
+      // Si con este terminó la ronda, el foco pasa al botón para seguir, que así queda a la vista
+      requestAnimationFrame(() => nextButton.current?.focus());
     }
   }
 
