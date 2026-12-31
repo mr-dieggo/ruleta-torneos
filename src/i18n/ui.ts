@@ -1,4 +1,5 @@
-import type { Mode } from "../lib/wheel-list";
+import { MAX_NAMES } from "../lib/names";
+import { MAX_HISTORY, MAX_WEIGHT, type Mode } from "../lib/wheel-list";
 import type { Lang, Tool } from "./routes";
 
 type ModeText = Record<Mode, { name: string; text: string }>;
@@ -95,6 +96,7 @@ interface Text {
   switchTo: string;
   home: {
     title: string;
+    /** Para buscadores y al compartir. Solo promete lo que ya funciona. */
     description: string;
     /** Una entrada por línea del título. */
     heading: [string, string];
@@ -104,6 +106,15 @@ interface Text {
   };
   tools: Record<Tool, ToolText>;
   wheelTool: WheelText;
+  /** Va debajo de la ruleta. */
+  help: {
+    stepsTitle: string;
+    steps: { name: string; text: string }[];
+    questionsTitle: string;
+    questions: { question: string; answer: string }[];
+  };
+  /** Describe la imagen que se ve al compartir el sitio. */
+  shareImage: string;
   privacy: string;
   code: string;
   notFound: { title: string; heading: string; lead: string; back: string };
@@ -135,7 +146,7 @@ export const ui: Record<Lang, Text> = {
     home: {
       title: "Ruleta y torneos entre amigos",
       description:
-        "Una ruleta para sortear y llaves para jugar torneos. Sin cuenta: todo queda en tu navegador.",
+        "Una ruleta para sortear nombres entre amigos, gratis y sin cuenta. Los torneos con llaves están en construcción.",
       heading: ["Gira, sale uno", "y a jugar."],
       lead: "Una ruleta para sortear y llaves para jugar torneos. Sin cuenta: todo queda en tu navegador.",
       status: "La ruleta ya funciona. Los torneos están en construcción.",
@@ -235,6 +246,50 @@ export const ui: Record<Lang, Text> = {
       historyFull: "Se guardan los últimos {max} resultados.",
       unsaved: "Tu navegador no deja guardar la lista: se perderá al cerrar esta página.",
     },
+    help: {
+      stepsTitle: "Cómo se usa",
+      steps: [
+        {
+          name: "Agrega los nombres",
+          text: "Escríbelos uno a uno, pega una lista con un nombre por línea o importa un archivo .txt o .csv.",
+        },
+        {
+          name: "Elige qué pasa con quien sale",
+          text: "Puede seguir en la ruleta, salir de ella o sumar un punto. Si alguien debe tener más probabilidad, activa los pesos.",
+        },
+        {
+          name: "Gira",
+          text: "Sale el nombre que queda bajo la flecha y se anota en el historial.",
+        },
+      ],
+      questionsTitle: "Preguntas frecuentes",
+      questions: [
+        {
+          question: "¿El sorteo es justo?",
+          answer:
+            "Sí. Usa el generador de números aleatorios seguro de tu navegador. Sin pesos, cada nombre de la lista tiene la misma probabilidad; si uno está repetido, cuenta cada vez que aparece.",
+        },
+        {
+          question: "¿Cómo funcionan los pesos?",
+          answer: `Van de 1 a ${MAX_WEIGHT}. Un nombre con peso 3 ocupa el triple de espacio que uno con peso 1 y tiene el triple de probabilidad de salir.`,
+        },
+        {
+          question: "¿Dónde quedan mis listas?",
+          answer:
+            "En tu navegador. No hay cuentas ni servidor que las reciba, así que no aparecen en otro dispositivo y se pierden si borras los datos del navegador.",
+        },
+        {
+          question: "¿Cómo comparto mi ruleta?",
+          answer:
+            "Con «Compartir» copias un enlace que lleva los nombres, el modo y, si los usas, los pesos. Es una copia: si después cambias tu lista, el enlace no se actualiza. Quien tenga el enlace puede ver los nombres.",
+        },
+        {
+          question: "¿Cuántos nombres caben?",
+          answer: `Hasta ${MAX_NAMES}. El historial guarda los últimos ${MAX_HISTORY} resultados.`,
+        },
+      ],
+    },
+    shareImage: "Junto al texto «Gira, sale uno y a jugar», una ruleta marca a Javi y una línea lo lleva a su partido contra Seba.",
     privacy: "Sin cuentas ni servidor. Lo que creas queda en tu navegador.",
     code: "Código en GitHub",
     notFound: {
@@ -254,7 +309,7 @@ export const ui: Record<Lang, Text> = {
     home: {
       title: "Wheel & Brackets for you and your friends",
       description:
-        "A wheel for draws and brackets for tournaments. No account: everything stays in your browser.",
+        "A wheel to draw names among friends, free and with no account. Tournament brackets are under construction.",
       heading: ["Wheel picks,", "you play."],
       lead: "A wheel for draws and brackets for tournaments. No account: everything stays in your browser.",
       status: "The wheel is ready to use. The brackets are under construction.",
@@ -354,6 +409,50 @@ export const ui: Record<Lang, Text> = {
       historyFull: "The last {max} results are kept.",
       unsaved: "Your browser won’t let the list be saved: it will be lost when you close this page.",
     },
+    help: {
+      stepsTitle: "How to use it",
+      steps: [
+        {
+          name: "Add the names",
+          text: "Type them one by one, paste a list with one name per line or import a .txt or .csv file.",
+        },
+        {
+          name: "Choose what happens to whoever comes up",
+          text: "They can stay on the wheel, leave it or score a point. If someone should have better odds, turn on the weights.",
+        },
+        {
+          name: "Spin",
+          text: "The name under the pointer comes up and goes into the history.",
+        },
+      ],
+      questionsTitle: "Frequently asked questions",
+      questions: [
+        {
+          question: "Is the draw fair?",
+          answer:
+            "Yes. It uses your browser’s secure random number generator. Without weights, every name on the list has the same chance; a repeated name counts each time it appears.",
+        },
+        {
+          question: "How do weights work?",
+          answer: `They go from 1 to ${MAX_WEIGHT}. A name with weight 3 takes up three times the space of one with weight 1 and is three times as likely to come up.`,
+        },
+        {
+          question: "Where are my lists kept?",
+          answer:
+            "In your browser. There are no accounts and no server receiving them, so they don’t show up on another device and are lost if you clear your browser data.",
+        },
+        {
+          question: "How do I share my wheel?",
+          answer:
+            "“Share” copies a link with the names, the mode and, if you use them, the weights. It’s a copy: if you change your list later, the link isn’t updated. Anyone with the link can see the names.",
+        },
+        {
+          question: "How many names fit?",
+          answer: `Up to ${MAX_NAMES}. The history keeps the last ${MAX_HISTORY} results.`,
+        },
+      ],
+    },
+    shareImage: "Next to the text “Wheel picks, you play”, a wheel lands on Javi and a line leads to a match against Seba.",
     privacy: "No accounts, no server. What you create stays in your browser.",
     code: "Code on GitHub",
     notFound: {

@@ -117,7 +117,7 @@ export default function WheelTool({ t }: { t: WheelText }) {
   const [offer, setOffer] = useState<WheelState | "damaged" | null>(null);
   const [sound, setSound] = useState(false);
   const [canSave, setCanSave] = useState(true);
-  const [canExpand, setCanExpand] = useState(false);
+  const [canExpand, setCanExpand] = useState(true);
   const [expanded, setExpanded] = useState(false);
 
   const stage = useRef<HTMLDivElement>(null);
@@ -472,11 +472,10 @@ export default function WheelTool({ t }: { t: WheelText }) {
             <button type="button" class="site-link" onClick={toggleSound}>
               {sound ? t.soundOff : t.soundOn}
             </button>
-            {canExpand && (
-              <button type="button" class="site-link" onClick={toggleExpanded}>
-                {expanded ? t.collapse : t.expand}
-              </button>
-            )}
+            {/* Si no se puede usar, se oculta sin quitarlo: así la ruleta no se mueve al cargar */}
+            <button type="button" class={canExpand ? "site-link" : "site-link invisible"} onClick={toggleExpanded}>
+              {expanded ? t.collapse : t.expand}
+            </button>
           </div>
         </div>
         <p class="result" role="status">

@@ -192,7 +192,7 @@ La portada usa el piso naranjo para la ruleta y el amarillo para los torneos.
 **Display Font:** Sofia Sans Extra Condensed Variable (respaldo: Arial Narrow, sans-serif), en `--font-display`.
 **Body Font:** Sofia Sans Variable (respaldo: ui-sans-serif, system-ui, sans-serif), en `--font-sans`.
 
-La primera es el número de camiseta: nombres, títulos y botones. La segunda explica. Las dos se sirven desde el propio sitio con Fontsource.
+La primera es el número de camiseta: nombres, títulos y botones. La segunda explica. Las dos se sirven desde el propio sitio con Fontsource. Mientras se descargan, `global.css` usa Arial o Roboto ajustadas a sus medidas («provisional»), para que los textos no salten. Si cambia una tipografía, hay que volver a medirlas.
 
 ### Hierarchy
 
@@ -278,6 +278,9 @@ Una `dl` con líneas de 3px en `--mark` entre filas: nombre en letra condensada 
 - **Enlace compartido:** si ya hay una lista, una franja amarilla arriba pregunta antes de reemplazarla.
 - **Sonido:** apagado por defecto. Un golpe por cada línea que pasa por la flecha y dos notas al final.
 - **Giro:** 4,5s y se frena de a poco. Con `prefers-reduced-motion` el resultado sale sin girar.
+
+### Ayuda de la ruleta
+Pasos y preguntas frecuentes, debajo de la herramienta. Desde 64rem, dos columnas (`2fr 3fr`). Cada punto lleva una línea de 3px en `--mark`, el nombre en la letra condensada (800, 1,75rem) y el texto en Body. Los pasos llevan su número en amarillo (900, 3,5rem). Todo queda a la vista, sin acordeones.
 
 ### Campos y estados
 

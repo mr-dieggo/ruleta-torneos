@@ -56,6 +56,12 @@
       flex-wrap: wrap;
       gap: 0 1.5rem;
     }
+    /* Siempre bajo el título: si dependiera del ancho del texto, saltaría al llegar la tipografía */
+    @media (width < 30rem) {
+      div {
+        width: 100%;
+      }
+    }
   }
   /* Alto fijo: la ruleta no se mueve al salir el resultado, por largo que sea el nombre */
   .result {
