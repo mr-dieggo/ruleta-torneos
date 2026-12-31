@@ -1,0 +1,89 @@
+---
+import type { Lang } from "../i18n/routes";
+import { ui } from "../i18n/ui";
+
+interface Props {
+  lang: Lang;
+}
+
+const { help } = ui[Astro.props.lang];
+---
+
+<div class="help">
+  <section aria-labelledby="ayuda-pasos">
+    <h2 id="ayuda-pasos">{help.stepsTitle}</h2>
+    <ol>
+      {
+        help.steps.map((step) => (
+          <li>
+            <h3>{step.name}</h3>
+            <p>{step.text}</p>
+          </li>
+        ))
+      }
+    </ol>
+  </section>
+  <section aria-labelledby="ayuda-preguntas">
+    <h2 id="ayuda-preguntas">{help.questionsTitle}</h2>
+    {
+      help.questions.map((item) => (
+        <div class="question">
+          <h3>{item.question}</h3>
+          <p>{item.answer}</p>
+        </div>
+      ))
+    }
+  </section>
+</div>
+
+<style>
+  .help {
+    display: grid;
+    gap: 3rem;
+    padding: clamp(2.5rem, 5vw, 4rem) var(--gutter);
+    border-top: var(--stroke) solid var(--color-line);
+  }
+  h2 {
+    margin-bottom: 1.25rem;
+    font-size: 2.75rem;
+  }
+  h3 {
+    font-family: var(--font-display);
+    font-size: 1.75rem;
+    font-weight: 800;
+    line-height: 1.05;
+  }
+  p {
+    max-width: 30em;
+    margin-top: 0.35rem;
+  }
+  ol {
+    counter-reset: step;
+  }
+  li,
+  .question {
+    padding-block: 1rem;
+    border-top: 3px solid var(--mark);
+  }
+  li {
+    position: relative;
+    padding-left: 3.5rem;
+    counter-increment: step;
+  }
+  li::before {
+    content: counter(step);
+    position: absolute;
+    left: 0;
+    color: var(--color-yellow);
+    font-family: var(--font-display);
+    font-size: 3.5rem;
+    font-weight: 900;
+    line-height: 0.8;
+  }
+  @media (width >= 64rem) {
+    .help {
+      grid-template-columns: 2fr 3fr;
+      gap: 4rem;
+    }
+  }
+</style>

@@ -1,9 +1,64 @@
 @import "tailwindcss";
 
+/* Letra provisional mientras se descargan las del sitio: la del sistema con el ancho y el alto de la
+   definitiva, para que los textos no salten al cambiar. Sofia Sans mide 90 de alto y 30 bajo la línea. */
+@font-face {
+  font-family: "Sofia Sans provisional";
+  font-weight: 400 600;
+  src: local("Arial"),
+    local("ArialMT"),
+    local("Roboto"),
+    local("Roboto-Regular"),
+    local("Liberation Sans");
+  size-adjust: 95%;
+  ascent-override: 95%;
+  descent-override: 32%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Sofia Sans provisional";
+  font-weight: 700 900;
+  src: local("Arial Bold"),
+    local("Arial-BoldMT"),
+    local("Roboto Bold"),
+    local("Roboto-Bold"),
+    local("Liberation Sans Bold");
+  size-adjust: 90%;
+  ascent-override: 100%;
+  descent-override: 33%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Sofia Sans Extra Condensed provisional";
+  font-weight: 800;
+  src: local("Arial Bold"),
+    local("Arial-BoldMT"),
+    local("Roboto Bold"),
+    local("Roboto-Bold"),
+    local("Liberation Sans Bold");
+  size-adjust: 55%;
+  ascent-override: 164%;
+  descent-override: 55%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Sofia Sans Extra Condensed provisional";
+  font-weight: 900;
+  src: local("Arial Bold"),
+    local("Arial-BoldMT"),
+    local("Roboto Bold"),
+    local("Roboto-Bold"),
+    local("Liberation Sans Bold");
+  size-adjust: 58%;
+  ascent-override: 155%;
+  descent-override: 52%;
+  line-gap-override: 0%;
+}
+
 /* Cancha multiuso: de día, el piso pintado; de noche, el piso oscuro y las mismas líneas */
 @theme {
-  --font-sans: "Sofia Sans Variable", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Sofia Sans Extra Condensed Variable", "Arial Narrow", sans-serif;
+  --font-sans: "Sofia Sans Variable", "Sofia Sans provisional", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Sofia Sans Extra Condensed Variable", "Sofia Sans Extra Condensed provisional", "Arial Narrow", sans-serif;
 
   --color-floor: light-dark(#0c7c74, #0a3531);
   --color-wheel: light-dark(#0a5f59, #155a53);

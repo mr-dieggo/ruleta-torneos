@@ -7,18 +7,25 @@ import displayFont from "@fontsource-variable/sofia-sans-extra-condensed/files/s
 import Footer from "../components/Footer.astro";
 import Header from "../components/Header.astro";
 import type { Lang, Page } from "../i18n/routes";
+import { otherLang } from "../i18n/routes";
 import { ui } from "../i18n/ui";
+import { alternates, pageUrl, structuredData, toScriptJson } from "../lib/seo";
 
 interface Props {
   lang: Lang;
-  /** Página a la que lleva el selector de idioma. La 404 usa la portada. */
+  /** Página que se muestra. La 404 usa la portada, que es adonde lleva el selector de idioma. */
   page: Page;
   title: string;
+  /** Sin descripción, la página no sale en buscadores ni al compartirla. Es el caso de la 404. */
   description?: string;
 }
 
 const { lang, page, title, description } = Astro.props;
 const t = ui[lang];
+const site = Astro.site!;
+const url = pageUrl(page, lang, site);
+const image = new URL(`/og/${lang}.png`, site).href;
+const locales = { es: "es_LA", en: "en_US" };
 ---
 
 <!doctype html>
@@ -27,7 +34,34 @@ const t = ui[lang];
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
-    {description && <meta name="description" content={description} />}
+    {
+      description ? (
+        <>
+          <meta name="description" content={description} />
+          <link rel="canonical" href={url} />
+          {alternates(page, site).map((link) => (
+            <link rel="alternate" {...link} />
+          ))}
+          <meta property="og:type" content="website" />
+          <meta property="og:site_name" content={t.site} />
+          <meta property="og:title" content={title} />
+          <meta property="og:description" content={description} />
+          <meta property="og:url" content={url} />
+          <meta property="og:locale" content={locales[lang]} />
+          <meta property="og:locale:alternate" content={locales[otherLang(lang)]} />
+          <meta property="og:image" content={image} />
+          <meta property="og:image:type" content="image/png" />
+          <meta property="og:image:width" content="1200" />
+          <meta property="og:image:height" content="630" />
+          <meta property="og:image:alt" content={t.shareImage} />
+          <meta name="twitter:card" content="summary_large_image" />
+          {/* Textos propios del sitio, nunca datos de una persona */}
+          <script is:inline type="application/ld+json" set:html={toScriptJson(structuredData(page, lang, site))} />
+        </>
+      ) : (
+        <meta name="robots" content="noindex" />
+      )
+    }
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="preload" href={displayFont} as="font" type="font/woff2" crossorigin />
     <link rel="preload" href={sansFont} as="font" type="font/woff2" crossorigin />

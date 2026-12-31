@@ -54,7 +54,13 @@ Una ruta publicada no se cambia sin redirección.
   lista de la ruleta, venga del navegador o de un enlace.
 - `src/components/wheel/`: la ruleta, en Preact, con su CSS. Recibe los textos como
   propiedad para no cargar los de todo el sitio.
-- `src/layouts/Layout.astro`: marco común y tema claro u oscuro.
+- `src/lib/seo.ts`: enlaces entre idiomas, datos estructurados, `sitemap.xml`,
+  `robots.txt` y `llms.txt`. Salen de `routes.ts` y `ui.ts`: una herramienta aparece
+  al ponerla en `ready`. Entonces un test pide quitar los textos que dicen que falta.
+- `src/layouts/Layout.astro`: marco común, metadatos y tema claro u oscuro. Una
+  página sin `description` no sale en buscadores.
+- `public/og/`: imagen de 1200 × 630 por idioma que se ve al compartir. Es el dibujo
+  de la portada: si cambia, hay que volver a capturarla.
 - `src/styles/global.css`: colores, tipografía y botones.
 
 El producto está descrito en [PRODUCT.md](PRODUCT.md) y el diseño en
