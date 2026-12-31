@@ -246,6 +246,24 @@ export function isPlayable(draw: Draw, match: number): boolean {
   return entrants(draw, match).every((player) => player !== null);
 }
 
+const isOpen = (draw: Draw, { matches }: Round) => matches.some((match) => !draw.results[match] && isPlayable(draw, match));
+
+/** La primera ronda con un partido que se puede jugar o, si no hay, la última. */
+export function currentRound(draw: Draw): number {
+  const list = rounds(draw);
+  const open = list.findIndex((round) => isOpen(draw, round));
+  return open < 0 ? list.length - 1 : open;
+}
+
+/** La ronda que sigue cuando en esta ya se anotó todo lo que se podía. `null` si aún no, o si no hay otra. */
+export function nextRound(draw: Draw, round: number): number | null {
+  const list = rounds(draw);
+  const played = list[round]!.matches.some((match) => draw.results[match]);
+  if (!played || isOpen(draw, list[round]!)) return null;
+  const next = currentRound(draw);
+  return isOpen(draw, list[next]!) ? next : null;
+}
+
 /** Partidos con resultado que dejarían de valer si cambia quién gana este. */
 export function dependents(draw: Draw, match: number): number[] {
   const { next } = planOf(draw);

@@ -266,6 +266,31 @@
       word-break: break-all;
     }
   }
+  /* En pantallas chicas, el botón principal al pie del panel mientras el de la cancha no está a la vista */
+  .action-bar {
+    display: none;
+
+    @media (width < 64rem) {
+      position: sticky;
+      bottom: 0;
+      display: grid;
+      margin: 1.5rem calc(-1 * var(--gutter)) -2.5rem;
+      padding: 0.75rem var(--gutter) calc(0.75rem + env(safe-area-inset-bottom));
+      border-top: var(--stroke) solid var(--color-line);
+    }
+    &:not(.shown) {
+      visibility: hidden;
+    }
+    .btn {
+      justify-content: center;
+    }
+  }
+  /* Lo que recibe el foco no queda debajo de la barra */
+  :root:has(.action-bar) {
+    @media (width < 64rem) {
+      scroll-padding-bottom: 6.5rem;
+    }
+  }
   .names .warning {
     margin-top: 0.75rem;
     font-weight: 700;

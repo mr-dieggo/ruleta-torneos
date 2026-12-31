@@ -2,7 +2,7 @@ import { entrants, rounds, type Round } from "../../lib/bracket";
 import type { Standing } from "../../lib/standings";
 import { fill } from "../shared/helpers";
 import { roundName } from "./Bracket";
-import Match, { type DrawProps } from "./Match";
+import Match, { type DrawingProps, type DrawProps } from "./Match";
 
 const COLUMNS = ["played", "won", "tied", "lost", "difference", "points"] as const;
 
@@ -39,7 +39,7 @@ function Games({ games, ...props }: DrawProps & { games: Round }) {
 }
 
 /** Una ronda del calendario y la tabla de posiciones. La vista previa no lleva tabla. */
-export default function League({ round = 0, table, ...props }: DrawProps & { table?: Standing[] }) {
+export default function League({ round = 0, table, children, ...props }: DrawingProps & { table?: Standing[] }) {
   const { t, draw, names } = props;
   const current = rounds(draw)[round]!;
   return (
@@ -47,6 +47,7 @@ export default function League({ round = 0, table, ...props }: DrawProps & { tab
       <section aria-labelledby="ronda-liga">
         <h2 id="ronda-liga">{roundName(t, draw, current)}</h2>
         <Games {...props} games={current} />
+        {children}
       </section>
       {table && (
         <section aria-labelledby="tabla-titulo">

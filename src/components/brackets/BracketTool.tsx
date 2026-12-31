@@ -5,6 +5,7 @@ import {
   bracketSize,
   createDraw,
   decodeLink,
+  currentRound,
   decodeNew,
   dependents,
   encodeLink,
@@ -12,10 +13,10 @@ import {
   extraMatch,
   FORMATS,
   isBye,
-  isPlayable,
   MAX_PLAYERS,
   MIN_PLAYERS,
   MIN_THIRD,
+  nextRound,
   PAIRINGS,
   pending,
   podium,
@@ -31,6 +32,7 @@ import {
 import { NAMES_PREFIX } from "../../lib/link";
 import { cleanName, MAX_TEXT } from "../../lib/names";
 import { standings } from "../../lib/standings";
+import ActionBar from "../shared/ActionBar";
 import AddNames from "../shared/AddNames";
 import BigName from "../shared/BigName";
 import { copyText, EXAMPLE, fill, limitedValue, newId, readSaved, takeEarlyChoices } from "../shared/helpers";
@@ -75,13 +77,6 @@ function isDamaged(): boolean {
   return saved !== null && readTournament(saved) === null;
 }
 
-/** La primera ronda con un partido que se puede jugar o, si ya se jugó todo, la última. */
-function currentRound(draw: Draw): number {
-  const list = rounds(draw);
-  const open = list.findIndex(({ matches }) => matches.some((match) => !draw.results[match] && isPlayable(draw, match)));
-  return open < 0 ? list.length - 1 : open;
-}
-
 /** Quiénes quedaron en el primer, segundo y tercer lugar. En la liga puede haber más de uno. */
 function places(draw: Draw | null): number[][] {
   if (draw?.format !== "league") return (draw ? podium(draw) : [null, null, null]).map((player) => (player === null ? [] : [player]));
@@ -103,6 +98,8 @@ export default function BracketTool({ t }: { t: BracketText }) {
   const [canSave, setCanSave] = useState(true);
 
   const result = useRef<HTMLParagraphElement>(null);
+  const roundNav = useRef<HTMLDivElement>(null);
+  const nextButton = useRef<HTMLButtonElement>(null);
   const bracket = useRef<HTMLDivElement>(null);
   const addInput = useRef<HTMLInputElement>(null);
   const startButton = useRef<HTMLButtonElement>(null);
@@ -344,7 +341,10 @@ export default function BracketTool({ t }: { t: BracketText }) {
     const next = createDraw(named.length, { format, pairing, third });
     if (!change({ players: named, draw: next })) return;
     setRound(currentRound(next));
-    requestAnimationFrame(() => bracket.current?.focus());
+    requestAnimationFrame(() => {
+      bracket.current?.focus({ preventScroll: true });
+      result.current?.scrollIntoView({ block: "nearest" });
+    });
   }
 
   /** Para las acciones que se pueden deshacer: su botón desaparece y el foco no se pierde. */
@@ -361,6 +361,9 @@ export default function BracketTool({ t }: { t: BracketText }) {
     const saved = change({ draw: next }, cleared > 0 ? fill(t.resultsCleared, { count: cleared }) : null, cleared > 0 ? state : undefined);
     if (saved && places(next)[0]!.length > 0 && first.length === 0) {
       requestAnimationFrame(() => result.current?.scrollIntoView({ block: "center" }));
+    } else if (saved && nextRound(draw, round) === null) {
+      // Si con este terminó la ronda, el foco pasa al botón para seguir, que así queda a la vista
+      requestAnimationFrame(() => nextButton.current?.focus());
     }
   }
 
@@ -401,6 +404,7 @@ export default function BracketTool({ t }: { t: BracketText }) {
 
   const all = draw ? rounds(draw) : [];
   const pair = draw && editing !== null ? entrants(draw, editing) : null;
+  const next = draw && nextRound(draw, round);
 
   const noticeBox = (
     <NoticeBox
@@ -451,7 +455,7 @@ export default function BracketTool({ t }: { t: BracketText }) {
         {draw ? (
           <>
             {noticeBox}
-            <div class="round-nav">
+            <div class="round-nav" ref={roundNav}>
               {([-1, 1] as const).map((by) => {
                 const end = round + by < 0 || round + by >= all.length;
                 return (
@@ -485,7 +489,22 @@ export default function BracketTool({ t }: { t: BracketText }) {
           tabIndex={0}
         >
           {draw ? (
-            <Drawing t={t} draw={draw} names={names} round={round} table={table} onOpen={setEditing} />
+            <Drawing t={t} draw={draw} names={names} round={round} table={table} onOpen={setEditing}>
+              {next !== null && (
+                <button
+                  type="button"
+                  class="btn btn-fill next-round"
+                  ref={nextButton}
+                  onClick={() => {
+                    setRound(next);
+                    bracket.current?.focus({ preventScroll: true });
+                    roundNav.current?.scrollIntoView({ block: "nearest" });
+                  }}
+                >
+                  {fill(t.goRound, { name: roundName(t, draw, all[next]!) })}
+                </button>
+              )}
+            </Drawing>
           ) : (
             <div aria-hidden={secret}>
               <Drawing t={t} draw={preview!} names={secret ? preview!.slots.map(() => t.drawn) : names} />
@@ -505,6 +524,8 @@ export default function BracketTool({ t }: { t: BracketText }) {
         {!draw && (
           <fieldset>
             <legend class="sr-only">{t.players}</legend>
+            <AddNames t={t} input={addInput} onAdd={addPlayers} onTooLong={() => setNotice(t.tooLong)} />
+            {noticeBox}
             <fieldset class="modes" aria-describedby="formato-ayuda">
               <legend>{t.format}</legend>
               <div>
@@ -541,8 +562,6 @@ export default function BracketTool({ t }: { t: BracketText }) {
               </div>
               <p id="cruces-ayuda">{t.pairings[pairing].text}</p>
             </fieldset>
-            <AddNames t={t} input={addInput} onAdd={addPlayers} onTooLong={() => setNotice(t.tooLong)} />
-            {noticeBox}
             {format === "single" && named.length >= MIN_THIRD && (
               <div class="check">
                 <label>
@@ -702,8 +721,8 @@ export default function BracketTool({ t }: { t: BracketText }) {
             {t.importFile}
           </button>
         </div>
+        <NoticeBox t={t} notice={fileNotice} follow />
         <p id="importar-ayuda">{t.importHint}</p>
-        <NoticeBox t={t} notice={fileNotice} />
         <input
           type="file"
           hidden
@@ -717,6 +736,7 @@ export default function BracketTool({ t }: { t: BracketText }) {
             input.value = "";
           }}
         />
+        {!draw && ready && <ActionBar main={startButton} label={t.start} onClick={start} />}
       </section>
 
       {draw && editing !== null && pair && pair[0] !== null && pair[1] !== null && (

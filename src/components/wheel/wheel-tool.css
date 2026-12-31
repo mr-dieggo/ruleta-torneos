@@ -27,6 +27,10 @@
     .winner text {
       fill: var(--color-ink);
     }
+    /* Al final de una eliminación, quien salió último: su sector queda vacío */
+    .turning .gone path {
+      fill: transparent;
+    }
     .rim {
       fill: none;
       stroke: var(--color-line);
@@ -77,15 +81,42 @@
       transform: scale(0.9);
     }
   }
-  .spin {
+  .spin,
+  .to-names {
     justify-content: center;
     min-width: 12rem;
+  }
+  /* Donde el campo de nombres queda bajo la ruleta, con menos de dos nombres el botón lleva a él */
+  .to-names {
+    display: none;
+  }
+  @media (width < 64rem) {
+    .stage:not(:fullscreen) {
+      .to-names {
+        display: inline-flex;
+      }
+      .to-names ~ .spin {
+        display: none;
+      }
+    }
+    /* Con una lista guardada, el botón no aparece mientras se lee: así la ruleta no salta */
+    [data-saved] astro-island[ssr] .stage {
+      .to-names {
+        display: none;
+      }
+      .to-names ~ .spin {
+        display: inline-flex;
+      }
+    }
   }
   /* Conserva su alto cuando está vacío, para que nada se mueva */
   .progress {
     min-height: 1.65rem;
     font-weight: 700;
     text-align: center;
+  }
+  .progress:empty:has(+ .notice:not(:empty)) {
+    display: none;
   }
   .stage:fullscreen {
     --name: clamp(4rem, 9vh, 7rem);
@@ -94,7 +125,7 @@
 
     .wheel {
       max-width: none;
-      height: min(100vh - 17.5rem - var(--name), 94vw);
+      height: min(100vh - 18rem - var(--name), 94vw);
       max-height: none;
     }
   }

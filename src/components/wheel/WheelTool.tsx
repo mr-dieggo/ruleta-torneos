@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "preact/hooks";
+import { useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
 import type { WheelText } from "../../i18n/ui";
 import { decodeText, parseList } from "../../lib/import-list";
 import { encodeNames, NAMES_PREFIX } from "../../lib/link";
@@ -39,6 +39,7 @@ import {
   type Entry,
   type WheelState,
 } from "../../lib/wheel-list";
+import ActionBar from "../shared/ActionBar";
 import AddNames from "../shared/AddNames";
 import BigName from "../shared/BigName";
 import { copyText, EXAMPLE, fill, hasMotion, limitedValue, newId, readSaved, takeEarlyChoices } from "../shared/helpers";
@@ -58,8 +59,10 @@ const LAPS = 5;
 const SPIN_MS = 4500;
 /** Lo que tarda en detenerse un giro que se apura. */
 const HURRY_MS = 600;
-/** Al empezar y al terminar un giro animado no se atienden toques: así uno doble no lo apura ni empieza otro. */
+/** Al empezar y al terminar un giro no se atienden toques: así uno doble no lo apura ni empieza otro. */
 const DEAF_MS = 500;
+/** Al terminar una eliminación, el botón pasa a «Volver a empezar»: más tiempo, para no borrar el final. */
+const DEAF_END_MS = 1500;
 /** Cuadros con que se dibuja la curva del giro. */
 const FRAMES = 90;
 /** Sin animación, una pausa breve: así se anuncia también un resultado repetido. */
@@ -79,7 +82,8 @@ type Phase = "idle" | "spin" | "still" | "hold";
 interface Notice {
   /** Cambia con cada aviso, para que se anuncie aunque el texto se repita. */
   id: number;
-  place: "names" | "history";
+  /** Junto al botón que se usó: bajo el campo, bajo los botones de la lista, en la cancha o en el historial. */
+  place: "names" | "actions" | "stage" | "history";
   text: string;
   /** Lo que había antes, para deshacer. */
   undo?: Partial<State>;
@@ -163,11 +167,13 @@ export default function WheelTool({ t, brackets }: Props) {
     [state, winner],
   );
   const wheel = useMemo(() => sectors(weightsOf(weighted, shown)), [weighted, shown]);
-  const winnerSector = wheel[shown.findIndex((item) => item.id === winner?.id)];
-  /** Un sector de menos de 2 grados quedaría tapado por sus propias líneas. */
-  const thinWinner = winnerSector && winnerSector.end - winnerSector.start < 2 ? winnerSector : null;
   /** En eliminación, ya no quedan nombres entre los que sortear. */
   const finished = named.length >= 2 && playing.length < 2;
+  /** A quién se destaca: a quien salió o, al final de una eliminación, a quien queda. */
+  const star = (finished ? playing[0] : winner) ?? null;
+  const starSector = wheel[shown.findIndex((item) => item.id === star?.id)];
+  /** Un sector de menos de 2 grados quedaría tapado por sus propias líneas. */
+  const thinStar = starSector && starSector.end - starSector.start < 2 ? starSector : null;
   const ready = playing.length >= 2;
   const line = Math.min(5, 150 / shown.length);
   /** Los resultados, por si se quieren llevar a un torneo. */
@@ -218,11 +224,13 @@ export default function WheelTool({ t, brackets }: Props) {
     const now = latest.current;
     setOffer(null);
     change({ ...shared, items: withIds(shared.items), history: now.history }, t.linkUsed, {
+      place: "stage",
       undo: now.items.length > 0 ? now : undefined,
     });
   }
 
-  useEffect(() => {
+  // Antes de que se vea, para que la página no salte
+  useLayoutEffect(() => {
     const early = takeEarlyChoices();
     load();
     if (known.current === null) early.forEach((input) => input.click());
@@ -280,7 +288,8 @@ export default function WheelTool({ t, brackets }: Props) {
   /** Cambia el modo o los pesos. Si había algo que deshacer, se conserva. */
   function changeSetting(next: Partial<Pick<State, "mode" | "weighted">>) {
     if (!notice?.undo) return change(next);
-    change(next, notice.text, { place: notice.place, undo: { ...notice.undo, ...next } });
+    // Con el mismo `id` no se vuelve a anunciar ni se mueve la página
+    change(next, notice.text, { id: notice.id, place: notice.place, undo: { ...notice.undo, ...next } });
   }
 
   function changeItem(id: number, next: Partial<Item>) {
@@ -288,7 +297,7 @@ export default function WheelTool({ t, brackets }: Props) {
   }
 
   /** Devuelve `false` si no cabía ninguno. */
-  function add(entries: Entry[], message: string | null = null): boolean {
+  function add(entries: Entry[], message: string | null = null, place: Notice["place"] = "names"): boolean {
     if (entries.length === 0) return true;
     const now = latest.current;
     // Las filas que quedaron en blanco no ocupan lugar
@@ -297,11 +306,13 @@ export default function WheelTool({ t, brackets }: Props) {
     const left = entries.length - room;
     const text = left > 0 ? fill(t.full, { max: MAX_NAMES, count: left }) : message;
     if (room <= 0) {
-      setNotice(text);
+      setNotice(text, { place });
       return false;
     }
     const added = withIds(entries.slice(0, room));
-    change({ items: [...kept, ...added], weighted: now.weighted || added.some((item) => item.weight > 1) }, text);
+    change({ items: [...kept, ...added], weighted: now.weighted || added.some((item) => item.weight > 1) }, text, {
+      place,
+    });
     return true;
   }
 
@@ -317,9 +328,9 @@ export default function WheelTool({ t, brackets }: Props) {
     reading.current--;
     const csv = /\.csv$/i.test(file.name) || file.type === "text/csv";
     const entries = text === null ? null : parseList(text, csv);
-    if (entries === null) return setNotice(fill(t.badFile, { size: MAX_TEXT / 1000 }));
-    if (entries.length === 0) setNotice(t.emptyFile);
-    else add(entries, fill(t.imported, { count: entries.length }));
+    if (entries === null) return setNotice(fill(t.badFile, { size: MAX_TEXT / 1000 }), { place: "actions" });
+    if (entries.length === 0) setNotice(t.emptyFile, { place: "actions" });
+    else add(entries, fill(t.imported, { count: entries.length }), "actions");
   }
 
   function remove(index: number) {
@@ -334,8 +345,17 @@ export default function WheelTool({ t, brackets }: Props) {
   /** Para las acciones cuyo botón desaparece: el foco no se pierde. */
   const focusUndo = () => requestAnimationFrame(() => undoButton.current?.focus());
 
-  function startOver() {
-    change(restart(state), mode === "accumulation" ? t.pointsCleared : t.allBack, { undo: state });
+  /** A «Girar» o, si no está porque faltan nombres, al campo para agregarlos. Espera a que se dibuje el cambio. */
+  const focusMain = () =>
+    requestAnimationFrame(() => {
+      const button = spinButton.current;
+      (button?.checkVisibility() ? button : addInput.current)?.focus();
+    });
+
+  function startOver(place: Notice["place"]) {
+    // El segundo toque de uno doble ya sería «Girar», y quitaría «Deshacer»
+    deafUntil.current = performance.now() + DEAF_MS;
+    change(restart(state), mode === "accumulation" ? t.pointsCleared : t.allBack, { place, undo: state });
   }
 
   async function copy(text: string, message: string, place: Notice["place"]) {
@@ -378,7 +398,7 @@ export default function WheelTool({ t, brackets }: Props) {
   function spin() {
     if (run.current) return hurry(run.current);
     if (busy.current || reading.current > 0 || performance.now() < deafUntil.current) return;
-    if (finished) return startOver();
+    if (finished) return startOver("stage");
     if (!ready) return;
     busy.current = true;
     const moves = hasMotion();
@@ -394,10 +414,10 @@ export default function WheelTool({ t, brackets }: Props) {
       run.current = null;
       clearTimeout(timer.current);
       stopAnimations();
-      if (moves) deafUntil.current = performance.now() + DEAF_MS;
       // Se anuncia el sector que quedó bajo la flecha, no el sorteado por separado
       const landed = playing[sectorAt(drawn, next)]!;
       const result = record(state, landed);
+      deafUntil.current = performance.now() + (inWheel(result).length < 2 ? DEAF_END_MS : DEAF_MS);
       put(result);
       setWinner(landed);
       // El aviso de otra pestaña puede llegar tarde: se compara con lo guardado
@@ -442,11 +462,10 @@ export default function WheelTool({ t, brackets }: Props) {
   }
 
   function resultText() {
-    if (winner) return [`${t.result} `, <BigName name={cleanName(winner.name)} />];
+    if (star) return [`${finished ? t.last : t.result} `, <BigName name={cleanName(star.name)} />];
     if (spinning) return t.spinning;
     if (ready) return t.ready;
-    if (!finished) return t.needTwo;
-    return playing[0] ? [`${t.last} `, <BigName name={cleanName(playing[0].name)} />] : t.allOut;
+    return finished ? t.allOut : t.needTwo;
   }
 
   /** Lo que cambia según el modo, debajo del botón. */
@@ -457,7 +476,7 @@ export default function WheelTool({ t, brackets }: Props) {
     }
     if (mode !== "elimination" || !hasProgress(state)) return null;
     if (playing.length > 1) return fill(t.left, { count: playing.length });
-    return winner && playing[0] ? `${t.last} ${shorten(cleanName(playing[0].name))}.` : null;
+    return winner && `${t.result} ${shorten(cleanName(winner.name))}.`;
   }
 
   const noticeAt = (place: Notice["place"]) => {
@@ -469,11 +488,13 @@ export default function WheelTool({ t, brackets }: Props) {
         notice={here}
         undoButton={undoButton}
         disabled={locked}
+        follow={place === "actions" || place === "stage"}
         onUndo={
           undo &&
           (() => {
             change(undo);
-            (place === "names" ? addInput : spinButton).current?.focus();
+            if (place === "names" || place === "actions") addInput.current?.focus();
+            else focusMain();
           })
         }
       />
@@ -489,11 +510,11 @@ export default function WheelTool({ t, brackets }: Props) {
           disabled={locked}
           onUse={() => {
             if (offer && offer !== "damaged") useShared(offer);
-            spinButton.current?.focus();
+            focusMain();
           }}
           onClose={() => {
             setOffer(null);
-            spinButton.current?.focus();
+            focusMain();
           }}
         />
 
@@ -514,6 +535,18 @@ export default function WheelTool({ t, brackets }: Props) {
           <p class="result" role="status">
             {resultText()}
           </p>
+          {!ready && !finished && (
+            <a
+              class="btn btn-fill to-names"
+              href="#nombre-nuevo"
+              onClick={(event) => {
+                event.preventDefault();
+                addInput.current?.focus();
+              }}
+            >
+              {t.addNames}
+            </a>
+          )}
           <svg
             class="wheel"
             viewBox="-310 -310 660 620"
@@ -532,9 +565,9 @@ export default function WheelTool({ t, brackets }: Props) {
                 const place = pointAt(sector.mid, RADIUS * 0.93);
                 const size = labelSize(sector, labelWidth(name), RADIUS);
                 return (
-                  <g key={item.id} class={winner?.id === item.id ? "winner" : undefined}>
+                  <g key={item.id} class={star?.id === item.id ? "winner" : finished ? "gone" : undefined}>
                     <path d={sectorPath(sector, RADIUS)} stroke-width={line} />
-                    {winner?.id === item.id && (
+                    {star?.id === item.id && (
                       <path class="paint" d={sectorPath(sector, RADIUS)} stroke-width={line} />
                     )}
                     <text
@@ -547,7 +580,7 @@ export default function WheelTool({ t, brackets }: Props) {
                   </g>
                 );
               })}
-              {thinWinner && <path class="thin" d={sectorPath(thinWinner, RADIUS)} />}
+              {thinStar && <path class="thin" d={sectorPath(thinStar, RADIUS)} />}
             </g>
             <circle class="rim" r={RADIUS} />
             <circle class="hub" r={RADIUS * 0.12} />
@@ -567,6 +600,7 @@ export default function WheelTool({ t, brackets }: Props) {
           <p class="progress" role="status">
             {progressText()}
           </p>
+          {noticeAt("stage")}
         </div>
 
         <section class="names floor-orange" aria-labelledby="nombres-titulo">
@@ -577,6 +611,10 @@ export default function WheelTool({ t, brackets }: Props) {
           <div role="status">{!canSave && <p class="warning">{t.unsaved}</p>}</div>
           <fieldset disabled={locked}>
             <legend class="sr-only">{t.names}</legend>
+
+            <AddNames t={t} input={addInput} onAdd={addNames} onTooLong={() => setNotice(t.tooLong)} />
+
+            {noticeAt("names")}
 
             <fieldset class="modes" aria-describedby="modo-ayuda">
               <legend>{t.mode}</legend>
@@ -596,10 +634,6 @@ export default function WheelTool({ t, brackets }: Props) {
               </div>
               <p id="modo-ayuda">{t.modes[mode].text}</p>
             </fieldset>
-
-            <AddNames t={t} input={addInput} onAdd={addNames} onTooLong={() => setNotice(t.tooLong)} />
-
-            {noticeAt("names")}
 
             {items.length > 0 && (
               <>
@@ -683,7 +717,7 @@ export default function WheelTool({ t, brackets }: Props) {
                   type="button"
                   class="btn btn-line btn-small"
                   onClick={() => {
-                    startOver();
+                    startOver("actions");
                     focusUndo();
                   }}
                 >
@@ -694,7 +728,7 @@ export default function WheelTool({ t, brackets }: Props) {
                 <button
                   type="button"
                   class="btn btn-line btn-small"
-                  onClick={() => change({ items: shuffle(items) }, t.shuffled)}
+                  onClick={() => change({ items: shuffle(items) }, t.shuffled, { place: "actions" })}
                 >
                   {t.shuffle}
                 </button>
@@ -704,7 +738,7 @@ export default function WheelTool({ t, brackets }: Props) {
                   type="button"
                   class="btn btn-line btn-small"
                   onClick={() =>
-                    copy(location.origin + location.pathname + LINK_PREFIX + encodeLink(state), t.linkCopied, "names")
+                    copy(location.origin + location.pathname + LINK_PREFIX + encodeLink(state), t.linkCopied, "actions")
                   }
                 >
                   {t.share}
@@ -723,7 +757,7 @@ export default function WheelTool({ t, brackets }: Props) {
                   type="button"
                   class="btn btn-line btn-small"
                   onClick={() => {
-                    change({ items: [] }, t.cleared, { undo: state });
+                    change({ items: [] }, t.cleared, { place: "actions", undo: state });
                     focusUndo();
                   }}
                 >
@@ -731,6 +765,7 @@ export default function WheelTool({ t, brackets }: Props) {
                 </button>
               )}
             </div>
+            {noticeAt("actions")}
             <p id="importar-ayuda">{t.importHint}</p>
             <input
               type="file"
@@ -746,6 +781,18 @@ export default function WheelTool({ t, brackets }: Props) {
               }}
             />
           </fieldset>
+          {ready && (
+            <ActionBar
+              main={spinButton}
+              label={phase === "spin" ? t.hurry : t.spin}
+              disabled={phase !== "spin" && locked}
+              onClick={() => {
+                spinButton.current?.focus({ preventScroll: true });
+                stage.current?.scrollIntoView();
+                spin();
+              }}
+            />
+          )}
         </section>
       </div>
 

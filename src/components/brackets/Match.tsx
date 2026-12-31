@@ -1,3 +1,4 @@
+import type { ComponentChildren } from "preact";
 import type { BracketText } from "../../i18n/ui";
 import { entrants, isBye, isPlayable, type Draw } from "../../lib/bracket";
 
@@ -11,6 +12,9 @@ export interface DrawProps {
   /** Sin esto, es solo una vista previa. */
   onOpen?: (match: number) => void;
 }
+
+/** `children` va bajo los partidos de la ronda a la vista. */
+export type DrawingProps = DrawProps & { children?: ComponentChildren };
 
 export default function Match({ t, draw, names, match, onOpen }: DrawProps & { match: number }) {
   const result = draw.results[match];
