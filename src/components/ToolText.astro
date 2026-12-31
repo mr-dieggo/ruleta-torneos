@@ -14,7 +14,6 @@ const text = t.tools[tool];
 
 <div class="intro">
   <h2 id={`${anchors[tool][lang]}-titulo`}>{text.name}</h2>
-  {text.status && <p class="status">{text.status}</p>}
   <p>{text.lead}</p>
 </div>
 <dl>
@@ -67,11 +66,6 @@ const text = t.tools[tool];
   }
   .end p {
     max-width: 30em;
-  }
-  .intro .status {
-    text-wrap: balance;
-    margin-bottom: -0.75rem;
-    font-weight: 800;
   }
   @media (width < 30rem) {
     dl > div {

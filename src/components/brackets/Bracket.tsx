@@ -1,74 +1,101 @@
 import type { BracketText } from "../../i18n/ui";
-import { entrants, isBye, isPlayable, rounds, thirdMatch, type Draw } from "../../lib/bracket";
+import { extraMatch, rounds, thirdMatch, type Draw, type Round } from "../../lib/bracket";
 import { fill } from "../shared/helpers";
+import Match, { type DrawProps } from "./Match";
 
-interface Props {
-  t: BracketText;
-  draw: Draw;
-  /** Nombre de cada participante, en el orden de la lista. */
-  names: string[];
-  /** Ronda que se ve en pantallas chicas, donde no cabe la llave completa. */
-  round?: number;
-  /** Sin esto, la llave es solo una vista previa. */
-  onOpen?: (match: number) => void;
+/** Nombre de una ronda. El corto se usa donde ya se ve a qué llave pertenece. */
+export function roundName(t: BracketText, draw: Draw, round: Round, short = false): string {
+  const same = rounds(draw).filter(({ part }) => part === round.part);
+  const n = same.indexOf(round) + 1;
+  const left = same.length - n;
+  if (round.part === "final") return t.grandFinal;
+  if (draw.format === "double" && !short) {
+    const names = round.part === "main" ? t.winners : t.losers;
+    return left === 0 ? names.final : fill(names.round, { n });
+  }
+  const named = draw.format === "single" ? t.roundNames[left] : draw.format === "double" && left === 0 && t.roundNames[0];
+  return named || fill(t.round, { n });
 }
 
-/** Contando desde la final: 0 es la final, 1 las semifinales. */
-export function roundName(t: BracketText, round: number, total: number): string {
-  return t.roundNames[total - 1 - round] ?? fill(t.round, { n: round + 1 });
-}
-
-export default function Bracket({ t, draw, names, round = 0, onOpen }: Props) {
+/** Llave de eliminación simple o, en la doble, la de ganadores con la gran final y la de perdedores. */
+export default function Bracket(props: DrawProps) {
+  const { t, draw } = props;
   const list = rounds(draw);
-  const third = thirdMatch(draw);
+  if (draw.format !== "double") return <Columns {...props} list={list} columns={list} />;
+  const losers = list.filter(({ part }) => part === "losers");
+  return (
+    <>
+      <section class="part" aria-labelledby="llave-ganadores">
+        <h2 id="llave-ganadores">{t.winners.name}</h2>
+        <Columns {...props} list={list} columns={list.filter(({ part }) => part !== "losers")} />
+      </section>
+      {losers.length > 0 && (
+        <section class="part" aria-labelledby="llave-perdedores">
+          <h2 id="llave-perdedores">{t.losers.name}</h2>
+          <Columns {...props} list={list} columns={losers} />
+        </section>
+      )}
+    </>
+  );
+}
+
+function Columns({ list, columns, round = 0, ...props }: DrawProps & { list: Round[]; columns: Round[] }) {
+  const { t, draw } = props;
+  const Title = draw.format === "double" ? "h3" : "h2";
   return (
     <div class="rounds">
-      {list.map((matches, r) => (
-        <section key={r} class={r === round ? "round current" : "round"} aria-labelledby={`ronda-${r}`}>
-          <h2 id={`ronda-${r}`}>{roundName(t, r, list.length)}</h2>
-          <ol>
-            {matches.map((match) => (
-              <li key={match}>
-                <Match {...{ t, draw, names, match, onOpen }} />
-              </li>
-            ))}
-            {third !== null && r === list.length - 1 && (
-              <li class="third">
-                <h3>{t.third}</h3>
-                <Match {...{ t, draw, names, match: third, onOpen }} />
-              </li>
-            )}
-          </ol>
-        </section>
-      ))}
+      {columns.map((column, c) => {
+        const index = list.indexOf(column);
+        return (
+          <section key={index} class={index === round ? "round current" : "round"} aria-label={roundName(t, draw, column)}>
+            <Title>{roundName(t, draw, column, true)}</Title>
+            <ol>
+              {column.matches.map((match, i) => (
+                <li key={match} class={lines(columns, c, i)}>
+                  <Match {...props} match={match} />
+                </li>
+              ))}
+              {c === columns.length - 1 && <Below {...props} part={column.part} final={column.matches[0]!} />}
+            </ol>
+          </section>
+        );
+      })}
     </div>
   );
 }
 
-function Match({ t, draw, names, match, onOpen }: Omit<Props, "round"> & { match: number }) {
-  const result = draw.results[match];
-  const bye = isBye(draw, match);
-  const rows = entrants(draw, match).map((player, side) => {
-    const won = result?.winner === side;
-    if (player === null) {
-      return (
-        <span key={side} class="row open">
-          {bye ? t.bye : t.tbd}
-        </span>
-      );
-    }
+/** Las líneas que unen un partido con el que juega su ganador y con los que lo definen. */
+function lines(columns: Round[], c: number, i: number): string {
+  const after = columns[c + 1]?.matches.length;
+  const shape = !after ? "" : after === columns[c]!.matches.length ? "line-straight" : i % 2 ? "line-up" : "line-down";
+  return `${shape} ${c > 0 ? "line-in" : ""}`.trim();
+}
+
+/** Bajo la final: el tercer lugar o, en doble eliminación, el segundo partido. */
+function Below({ part, final, ...props }: DrawProps & { part: Round["part"]; final: number }) {
+  const { t, draw } = props;
+  const third = thirdMatch(draw);
+  const extra = extraMatch(draw);
+  if (part === "main" && third !== null) {
     return (
-      <span key={side} class={won ? "row won" : "row"}>
-        <span class="name">{names[player]}</span> {result?.score && <b>{result.score[side]}</b>}
-        {won && <span class="sr-only"> ({t.won})</span>}
-      </span>
+      <li class="below">
+        <h3>{t.third}</h3>
+        <Match {...props} match={third} />
+      </li>
     );
-  });
-  const content = [rows[0], !bye && <span class="sr-only"> {t.versus} </span>, rows[1]];
-  if (!onOpen || !isPlayable(draw, match)) return <div class="match">{content}</div>;
-  return (
-    <button type="button" class="match" onClick={() => onOpen(match)}>
-      {content}
-    </button>
+  }
+  if (part !== "final") return null;
+  if (extra !== null) {
+    return (
+      <li class="below">
+        <h4>{t.extra}</h4>
+        <Match {...props} match={extra} />
+      </li>
+    );
+  }
+  return draw.results[final] ? null : (
+    <li class="below">
+      <p>{t.extraHint}</p>
+    </li>
   );
 }

@@ -13,7 +13,10 @@ interface Props {
 
 /** Campo para agregar nombres, uno a uno o pegando una lista. */
 export default function AddNames({ t, input, onAdd, onTooLong }: Props) {
-  const [draft, setDraft] = useState("");
+  // Lo que se alcanzó a escribir antes de que cargara la herramienta no se pierde
+  const [draft, setDraft] = useState(() =>
+    typeof document === "undefined" ? "" : (document.querySelector<HTMLInputElement>("#nombre-nuevo")?.value ?? ""),
+  );
   return (
     <form
       onSubmit={(event) => {

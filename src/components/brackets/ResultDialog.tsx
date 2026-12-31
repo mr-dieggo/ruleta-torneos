@@ -8,6 +8,8 @@ interface Props {
   title: string;
   names: [string, string];
   result: Result | null;
+  /** Si el partido puede terminar empatado, como en la liga. */
+  ties: boolean;
   /** Resultados que se borran si cambia quién gana. */
   dependents: number;
   onSave: (result: Result | null) => void;
@@ -17,9 +19,10 @@ interface Props {
 const SIDES = [0, 1] as const;
 const DIGITS = String(MAX_SCORE).length;
 
-export default function ResultDialog({ t, title, names, result, dependents, onSave, onClose }: Props) {
+export default function ResultDialog({ t, title, names, result, ties, dependents, onSave, onClose }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
-  const [winner, setWinner] = useState<Side | null>(result?.winner ?? null);
+  /** `null` es un empate; `undefined`, que falta marcarlo. */
+  const [winner, setWinner] = useState<Side | null | undefined>(result?.winner);
   /** Lo que marcó la persona, sin contar lo que se marca solo por el marcador. */
   const picked = useRef(winner);
   const [score, setScore] = useState<[string, string]>([
@@ -38,14 +41,23 @@ export default function ResultDialog({ t, title, names, result, dependents, onSa
     next[side] = text;
     setScore(next);
     setError(null);
-    // Gana el marcador más alto; en un empate, o si gana el más bajo, se marca a mano
+    // Gana el marcador más alto. Si gana el más bajo, o hay que desempatar, se marca a mano
     const [a, b] = next.map(Number) as [number, number];
-    setWinner(next[0] && next[1] && a !== b ? (a > b ? 0 : 1) : picked.current);
+    if (!next[0] || !next[1]) setWinner(picked.current);
+    else if (a !== b) setWinner(a > b ? 0 : 1);
+    else setWinner(ties ? null : picked.current);
+  }
+
+  function pick(value: Side | null) {
+    picked.current = value;
+    setWinner(value);
+    setError(null);
   }
 
   function submit() {
-    if (winner === null) return setError(t.pickWinner);
+    if (winner === undefined) return setError(ties ? t.pickResult : t.pickWinner);
     if (Boolean(score[0]) !== Boolean(score[1])) return setError(t.bothScores);
+    if (winner === null && Number(score[0]) !== Number(score[1])) return setError(t.tieScores);
     onSave({ winner, score: score[0] ? [Number(score[0]), Number(score[1])] : null });
     close();
   }
@@ -70,11 +82,7 @@ export default function ResultDialog({ t, title, names, result, dependents, onSa
                   class="sr-only"
                   name="ganador"
                   checked={winner === side}
-                  onChange={() => {
-                    picked.current = side;
-                    setWinner(side);
-                    setError(null);
-                  }}
+                  onChange={() => pick(side)}
                 />
                 <span>{names[side]}</span>
               </label>
@@ -92,8 +100,14 @@ export default function ResultDialog({ t, title, names, result, dependents, onSa
               />
             </div>
           ))}
+          {ties && (
+            <label class="tie">
+              <input type="radio" class="sr-only" name="ganador" checked={winner === null} onChange={() => pick(null)} />
+              <span>{t.tie}</span>
+            </label>
+          )}
         </fieldset>
-        <p id="marcador-ayuda">{t.scoreHint}</p>
+        <p id="marcador-ayuda">{ties ? t.leagueHint : t.scoreHint}</p>
         {dependents > 0 && <p class="strong">{fill(t.willClear, { count: dependents })}</p>}
         <p class="strong" role="alert">
           {error}

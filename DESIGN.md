@@ -201,7 +201,7 @@ La primera es el número de camiseta: nombres, títulos y botones. La segunda ex
 - **Statement** (800, `clamp(2rem, 4vw, 3.25rem)`, línea 0,95): frase del pie, hasta 17em de ancho.
 - **Title** (800, 2,25rem, línea 1): nombre de cada modalidad en las listas. La marca usa el mismo tamaño con peso 900 y baja a 1,7rem en pantallas chicas.
 - **Button** (800, 1,85rem, línea 1): texto de los botones.
-- **Lead** (500, 1,375rem, línea 1,35): introducciones, entre 22em y 27em de ancho. El aviso de estado usa este tamaño con peso 800.
+- **Lead** (500, 1,375rem, línea 1,35): introducciones, entre 22em y 27em de ancho.
 - **Body** (500, 1,125rem, línea 1,45): texto general, hasta 30em de ancho.
 - **Label** (700, 1,125rem): enlaces del encabezado y del pie.
 
@@ -283,14 +283,18 @@ Una `dl` con líneas de 3px en `--mark` entre filas: nombre en letra condensada 
 
 `src/components/brackets/` es el generador de torneos. La cancha (`.floor-teal`) lleva la llave y los participantes van en un piso amarillo.
 
-- **Antes de empezar:** participantes a la derecha y vista previa de la llave a la izquierda, desde 64rem. En pantallas más chicas no hay vista previa. Si los cruces se sortean, la vista previa muestra «Por sortear».
-- **Al jugar:** la llave usa todo el ancho y los participantes quedan debajo, solo para corregir nombres.
+- **Formato:** simple, doble o liga, al principio del panel de participantes, con una frase que explica el elegido. Solo se muestran las opciones que sirven para ese formato.
+- **Antes de empezar:** participantes a la derecha y vista previa a la izquierda, desde 64rem. En pantallas más chicas no hay vista previa. Si los cruces se sortean, la vista previa muestra «Por sortear».
+- **Al jugar:** la llave o la liga usa todo el ancho y los participantes quedan debajo, solo para corregir nombres.
 - **Partido:** dos filas con borde de 3px en blanco de línea sobre `--color-wheel`. La fila de quien ganó va en amarillo, con texto tinta y peso 900; la otra, en 600. Los nombres largos se cortan con puntos suspensivos.
 - **Líneas:** 3px en blanco de línea, desde cada partido hasta el que juega su ganador. El partido por el tercer lugar va bajo la final y sin líneas.
-- **Bajo 48rem:** una ronda a la vez, con flechas de 3rem a los lados de su nombre.
-- **Anotar un resultado:** ventana amarilla con una fila por participante. El marcador es opcional y el más alto marca a quien ganó, aunque se puede cambiar.
+- **Doble eliminación:** la llave de ganadores, con la gran final al lado de su final, y debajo la de perdedores, separadas por una franja de 3px. Bajo la gran final va el segundo partido o, mientras no se sepa, la frase que lo explica. Una ronda de perdedores que nadie juega no se muestra.
+- **Liga:** una ronda a la vez en todos los anchos y la tabla al lado, desde 64rem, o debajo. Con participantes impares se dice quién descansa.
+- **Tabla:** filas separadas por líneas de 3px, nombres en la letra condensada que se parten en varias líneas y números con `tabular-nums` a la derecha. Debajo se explican las abreviaturas, el puntaje y los criterios de desempate.
+- **Bajo 48rem:** la llave muestra una ronda a la vez, con flechas de 3rem a los lados de su nombre.
+- **Anotar un resultado:** ventana amarilla con una fila por participante. El marcador es opcional y el más alto marca a quien ganó, aunque se puede cambiar. En la liga hay una opción «Empate», que se marca sola con dos marcadores iguales.
 - **Corregir:** si hay resultados que dependen del partido, la ventana dice cuántos se borran y el botón también lo dice. Después se puede deshacer.
-- **Ganador:** su nombre sobre la llave, igual que el resultado de la ruleta.
+- **Ganador:** su nombre sobre la llave o la tabla, igual que el resultado de la ruleta. Si una liga termina igualada en el primer lugar, se nombra a todos los que lo comparten.
 - **Torneo guardado:** la herramienta espera oculta hasta leerlo, para que la página no salte.
 
 ### Ayuda de las herramientas
@@ -300,7 +304,7 @@ Pasos y preguntas frecuentes, debajo de cada herramienta. Desde 64rem, dos colum
 
 - **Campo de texto:** borde de 3px en `--mark`, fondo del piso, esquinas rectas y 3rem de alto mínimo. La etiqueta va siempre visible, encima.
 - **Fila editable:** el nombre se corrige en la misma fila; al pasar el puntero aparece una línea en `--fg`. El botón de borrar mide 3rem de lado.
-- **Modos:** una tira con borde de 3px partida en tres; el elegido va relleno con `--fg` y debajo se explica qué hace.
+- **Modos:** una tira con borde de 3px partida en dos o tres; el elegido va relleno con `--fg` y debajo se explica qué hace.
 - **Botón chico (`.btn-small`):** 3rem de alto y 1,5rem de letra, para acciones dentro de una herramienta.
 - **No disponible:** opacidad 0,55. Se usa `aria-disabled` cuando el botón debe conservar el foco, y al lado se dice qué falta.
 - **Borrar todo, volver a empezar, borrar historial, borrar resultados y cambiar participantes:** no piden confirmación; ofrecen «Deshacer».
