@@ -156,12 +156,22 @@ export default function BracketTool({ t }: { t: BracketText }) {
 
   /** Cambia y guarda. Devuelve `false` si otra pestaña cambió el torneo antes: se muestra ese. */
   function change(next: Partial<State>, message: string | null = null, undo?: State): boolean {
+    const full = { ...latest.current, ...next };
+    let saved: string | null;
+    try {
+      saved = localStorage.getItem(STORAGE_KEY);
+    } catch {
+      // Sin saber qué hay guardado, cambia solo lo que está a la vista
+      setCanSave(false);
+      put(full);
+      setNotice(message, undo);
+      return true;
+    }
     // El aviso de otra pestaña puede no llegar, por ejemplo si esta estaba suspendida
-    if (readSaved(STORAGE_KEY) !== known.current) {
+    if (saved !== known.current) {
       load(t.changedElsewhere);
       return false;
     }
-    const full = { ...latest.current, ...next };
     put(full);
     setNotice(save(full) ? message : t.damaged, undo);
     return true;

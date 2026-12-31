@@ -100,7 +100,7 @@ export default function ResultDialog({ t, title, names, result, dependents, onSa
         </p>
         <div class="actions">
           <button type="submit" class="btn btn-line btn-small">
-            {dependents > 0 && winner !== result?.winner ? t.saveAndClear : t.save}
+            {dependents > 0 && winner !== result?.winner ? fill(t.saveAndClear, { count: dependents }) : t.save}
           </button>
           {result && (
             <button
