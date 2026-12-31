@@ -85,6 +85,9 @@ export interface WheelText {
   clearHistory: string;
   historyCleared: string;
   historyFull: string;
+  toBracket: string;
+  toBracketHint: string;
+  toBracketFull: string;
   unsaved: string;
 }
 
@@ -182,6 +185,24 @@ export interface BracketText {
   undo: string;
   damaged: string;
   changedElsewhere: string;
+  share: string;
+  linkCopied: string;
+  linkLong: string;
+  linkOffer: string;
+  linkUse: string;
+  linkKeep: string;
+  linkUsed: string;
+  linkDamaged: string;
+  close: string;
+  copyByHand: string;
+  copyText: string;
+  print: string;
+  exportFile: string;
+  /** Nombre del archivo que se descarga. */
+  fileName: string;
+  importFile: string;
+  importHint: string;
+  badFile: string;
   unsaved: string;
 }
 
@@ -349,6 +370,9 @@ export const ui: Record<Lang, Text> = {
       clearHistory: "Borrar historial",
       historyCleared: "Historial borrado.",
       historyFull: "Se guardan los últimos {max} resultados.",
+      toBracket: "Llevar a un torneo",
+      toBracketHint: "Crea un torneo con estos nombres, en el orden en que salieron. Antes de empezar los puedes cambiar.",
+      toBracketFull: "Caben los primeros {max}.",
       unsaved: "Tu navegador no deja guardar la lista: se perderá al cerrar esta página.",
     },
     bracketTool: {
@@ -447,6 +471,23 @@ export const ui: Record<Lang, Text> = {
       undo: "Deshacer",
       damaged: "El torneo guardado está dañado y no se pudo leer. Sigue ahí hasta que escribas uno nuevo.",
       changedElsewhere: "El torneo cambió en otra pestaña. Esta es la versión más reciente.",
+      share: "Compartir",
+      linkCopied: "Enlace copiado. Quien lo abra verá una copia de este torneo.",
+      linkLong: "Enlace copiado, pero es largo y algunas aplicaciones lo pueden cortar. Si pasa, exporta el torneo y envía el archivo.",
+      linkOffer: "Hay otro torneo para abrir. Participantes: {count}. ¿Lo usas en lugar del tuyo?",
+      linkUse: "Usar el nuevo",
+      linkKeep: "Seguir con el mío",
+      linkUsed: "Torneo cargado.",
+      linkDamaged: "El enlace está cortado o dañado y no se pudo leer. Tu torneo sigue igual.",
+      close: "Cerrar",
+      copyByHand: "Tu navegador no deja copiar desde aquí. Copia este texto:",
+      copyText: "Texto para copiar",
+      print: "Imprimir",
+      exportFile: "Exportar",
+      fileName: "torneo.json",
+      importFile: "Importar",
+      importHint: "Exporta el torneo a un archivo .json para guardarlo o abrirlo en otro dispositivo con «Importar».",
+      badFile: "No se pudo leer. Tiene que ser un torneo exportado desde aquí, de hasta {size} KB. Tu torneo sigue igual.",
       unsaved: "Tu navegador no deja guardar el torneo: se perderá al cerrar esta página.",
     },
     help: {
@@ -496,7 +537,7 @@ export const ui: Record<Lang, Text> = {
       brackets: {
         stepsTitle: "Cómo se usa",
         steps: [
-          { name: "Anota a los participantes", text: "Escríbelos uno a uno o pega una lista con un nombre por línea." },
+          { name: "Anota a los participantes", text: "Escríbelos uno a uno o pega una lista con un nombre por línea. También puedes traer los resultados de la ruleta desde su historial." },
           {
             name: "Elige el formato y los cruces",
             text: "Eliminación simple, doble o liga. Los cruces se arman por sorteo, en el orden de la lista o, en una llave, con cabezas de serie.",
@@ -531,7 +572,12 @@ export const ui: Record<Lang, Text> = {
           {
             question: "¿Dónde queda mi torneo?",
             answer:
-              "En tu navegador, que recuerda un torneo a la vez. No hay cuentas ni servidor que lo reciba, así que no aparece en otro dispositivo y se pierde si borras los datos del navegador.",
+              "En tu navegador, que recuerda un torneo a la vez. No hay cuentas ni servidor que lo reciba, así que no aparece en otro dispositivo y se pierde si borras los datos del navegador. Para conservarlo, expórtalo a un archivo.",
+          },
+          {
+            question: "¿Cómo comparto mi torneo?",
+            answer:
+              "Con «Compartir» copias un enlace que lleva los participantes y los resultados. Es una copia: si después anotas otro resultado, el enlace no se actualiza. Quien tenga el enlace puede ver los nombres.",
           },
           { question: "¿Cuántos participantes caben?", answer: `De 2 a ${MAX_PLAYERS}. Pueden ser personas o equipos.` },
         ],
@@ -647,6 +693,9 @@ export const ui: Record<Lang, Text> = {
       clearHistory: "Delete history",
       historyCleared: "History deleted.",
       historyFull: "The last {max} results are kept.",
+      toBracket: "Take to a tournament",
+      toBracketHint: "Creates a tournament with these names, in the order they came up. You can change them before you start.",
+      toBracketFull: "The first {max} fit.",
       unsaved: "Your browser won’t let the list be saved: it will be lost when you close this page.",
     },
     bracketTool: {
@@ -745,6 +794,23 @@ export const ui: Record<Lang, Text> = {
       undo: "Undo",
       damaged: "The saved tournament is damaged and can’t be read. It stays there until you write a new one.",
       changedElsewhere: "The tournament changed in another tab. This is the latest version.",
+      share: "Share",
+      linkCopied: "Link copied. Whoever opens it will see a copy of this tournament.",
+      linkLong: "Link copied, but it’s long and some apps may cut it off. If that happens, export the tournament and send the file.",
+      linkOffer: "There’s another tournament to open. Players: {count}. Use it instead of yours?",
+      linkUse: "Use the new one",
+      linkKeep: "Keep mine",
+      linkUsed: "Tournament loaded.",
+      linkDamaged: "The link is cut off or damaged and can’t be read. Your tournament hasn’t changed.",
+      close: "Close",
+      copyByHand: "Your browser won’t let this page copy. Copy this text:",
+      copyText: "Text to copy",
+      print: "Print",
+      exportFile: "Export",
+      fileName: "tournament.json",
+      importFile: "Import",
+      importHint: "Export the tournament to a .json file to keep it, or to open it on another device with “Import”.",
+      badFile: "It can’t be read. It has to be a tournament exported from here, up to {size} KB. Your tournament hasn’t changed.",
       unsaved: "Your browser won’t let the tournament be saved: it will be lost when you close this page.",
     },
     help: {
@@ -794,7 +860,7 @@ export const ui: Record<Lang, Text> = {
       brackets: {
         stepsTitle: "How to use it",
         steps: [
-          { name: "Add the players", text: "Type them one by one or paste a list with one name per line." },
+          { name: "Add the players", text: "Type them one by one or paste a list with one name per line. You can also bring the results of the wheel from its history." },
           {
             name: "Choose the format and the matchups",
             text: "Single elimination, double elimination or league. The matchups are set at random, in list order or, in a bracket, with seeds.",
@@ -829,7 +895,12 @@ export const ui: Record<Lang, Text> = {
           {
             question: "Where is my tournament kept?",
             answer:
-              "In your browser, which remembers one tournament at a time. There are no accounts and no server receiving it, so it doesn’t show up on another device and is lost if you clear your browser data.",
+              "In your browser, which remembers one tournament at a time. There are no accounts and no server receiving it, so it doesn’t show up on another device and is lost if you clear your browser data. To keep it, export it to a file.",
+          },
+          {
+            question: "How do I share my tournament?",
+            answer:
+              "“Share” copies a link with the players and the results. It’s a copy: if you record another result later, the link isn’t updated. Anyone with the link can see the names.",
           },
           { question: "How many players fit?", answer: `From 2 to ${MAX_PLAYERS}. They can be people or teams.` },
         ],

@@ -1,3 +1,4 @@
+import { decodeNames, fromCode, toCode } from "./link";
 import { cleanName, MAX_TEXT } from "./names";
 import { randomInt, shuffle } from "./random";
 
@@ -323,6 +324,21 @@ export function readTournament(text: string): Tournament | null {
   }
   const draw = names.every(Boolean) ? readDraw(format, names.length, slots, results) : null;
   return draw && { format, players: names, pairing, third, draw };
+}
+
+/** El torneo completo, con sus resultados. */
+export const encodeLink = (tournament: Tournament): string => toCode(serializeTournament(tournament));
+
+/** Devuelve `null` si el enlace está cortado, dañado o no trae participantes. */
+export function decodeLink(code: string): Tournament | null {
+  const tournament = readTournament(fromCode(code) ?? "");
+  return tournament && tournament.players.length > 0 ? tournament : null;
+}
+
+/** Un torneo por empezar con los nombres que trae un enlace de la ruleta, en ese orden. */
+export function decodeNew(code: string): Tournament | null {
+  const players = decodeNames(code).slice(0, MAX_PLAYERS);
+  return players.length > 0 ? { format: "single", players, pairing: "list", third: false, draw: null } : null;
 }
 
 function readDraw(format: Format, count: number, slots: unknown, values: unknown): Draw | null {

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { MAX_LENGTH, MAX_NAMES } from "./names";
 import {
   decodeLink,
+  drawnOrder,
   encodeLink,
   findSame,
   hasProgress,
@@ -32,6 +33,56 @@ const biggest = (name: string): WheelState => ({
   weighted: true,
   items: new Array(MAX_NAMES).fill({ name, weight: MAX_WEIGHT, wins: 999_999, out: true }),
   history: new Array<string>(MAX_HISTORY).fill(name),
+});
+
+describe("nombres para un torneo", () => {
+  const spin = (now: WheelState, name: string) => record(now, inWheel(now).find((item) => item.name === name)!);
+
+  it("van en el orden en que salieron, una vez cada uno", () => {
+    let now = state("normal", "Ana", "Benja", "Cata");
+    expect(drawnOrder(now)).toEqual([]);
+    for (const name of ["Cata", "Ana", "Cata", "Cata", "Ana"]) now = spin(now, name);
+    expect(drawnOrder(now)).toEqual(["Cata", "Ana"]);
+  });
+
+  it("si dos personas se llaman igual, van las dos", () => {
+    let now = state("elimination", "Ana", "Ana", "Benja", "Cata");
+    for (const name of ["Ana", "Benja", "Ana"]) now = spin(now, name);
+    expect(drawnOrder(now)).toEqual(["Ana", "Benja", "Ana", "Cata"]);
+  });
+
+  it("en eliminación cuenta solo la vuelta actual, y quien queda al final cierra la lista", () => {
+    let now = state("elimination", "Ana", "Benja", "Cata");
+    for (const name of ["Ana", "Benja"]) now = spin(now, name);
+    expect(drawnOrder(now)).toEqual(["Ana", "Benja", "Cata"]);
+    now = restart(now);
+    // Con todos de vuelta en la ruleta, cuenta todo el historial
+    expect(drawnOrder(now)).toEqual(["Ana", "Benja"]);
+    now = spin(now, "Cata");
+    expect(drawnOrder(now)).toEqual(["Cata"]);
+    now = spin(now, "Benja");
+    expect(drawnOrder(now)).toEqual(["Cata", "Benja", "Ana"]);
+  });
+
+  it("en eliminación no pierde a nadie si se edita la lista o se cambia de modo", () => {
+    let now = state("elimination", "Ana", "Benja", "Cata", "Dani");
+    for (const name of ["Ana", "Benja", "Cata"]) now = spin(now, name);
+    expect(drawnOrder({ ...now, items: now.items.filter((item) => item.name !== "Cata") })).toEqual(["Ana", "Benja", "Dani"]);
+    const renamed = now.items.map((item) => (item.name === "Ana" ? { ...item, name: "Zoe" } : item));
+    expect(drawnOrder({ ...now, items: renamed })).toEqual(["Benja", "Cata", "Zoe", "Dani"]);
+
+    now = state("elimination", "Ana", "Benja", "Cata", "Dani");
+    for (const name of ["Ana", "Benja"]) now = spin(now, name);
+    now = { ...now, mode: "normal", history: [...now.history, "Dani", "Dani"] };
+    now = spin({ ...now, mode: "elimination" }, "Cata");
+    expect(drawnOrder(now)).toEqual(["Ana", "Benja", "Cata", "Dani"]);
+  });
+
+  it("siguen en el historial aunque se borre la lista", () => {
+    const now = spin(spin(state("normal", "Ana", "Benja"), "Ana"), "Benja");
+    expect(drawnOrder({ ...now, items: [] })).toEqual(["Ana", "Benja"]);
+    expect(drawnOrder({ ...now, history: [] })).toEqual([]);
+  });
 });
 
 describe("modos", () => {

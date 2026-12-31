@@ -12,6 +12,16 @@ export const newId = () => ++lastId;
 export const fill = (text: string, values: Record<string, string | number>) =>
   text.replace(/\{(\w+)\}/g, (_, key: string) => String(values[key]));
 
+/** Devuelve `false` si el navegador no deja copiar. */
+export async function copyText(text: string): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /** Valor del campo con el largo máximo. No recorta mientras se compone una letra (acentos, japonés). */
 export function limitedValue(event: TargetedInputEvent<HTMLInputElement>): string {
   const input = event.currentTarget;

@@ -1,25 +1,4 @@
 @layer components {
-  /* Lo que trae un enlace compartido */
-  .offer {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.75rem 1rem;
-    padding: 1rem var(--gutter);
-    border-bottom: var(--stroke) solid var(--color-line);
-    font-weight: 700;
-
-    p {
-      margin-right: auto;
-    }
-  }
-  /* Vacíos no ocupan lugar, pero siguen ahí para que se anuncie lo que aparezca */
-  .offer:empty {
-    position: absolute;
-    padding: 0;
-    border: 0;
-  }
-
   .wheel {
     width: 100%;
     max-width: 40rem;
@@ -158,9 +137,6 @@
   @media (width >= 64rem) {
     .wheel-tool {
       grid-template-rows: auto 1fr auto;
-    }
-    .offer {
-      grid-column: 1 / -1;
     }
     .wheel-tool > :is(.stage, .names) {
       grid-row: 2;
