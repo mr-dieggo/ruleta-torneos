@@ -132,6 +132,8 @@ export default function WheelTool({ t }: { t: WheelText }) {
   const latest = useRef(state);
   /** La lista no se puede reemplazar: gira o muestra el resultado. Vale desde el clic, antes de dibujar. */
   const busy = useRef(false);
+  /** Archivos que se están leyendo: hasta terminar no se puede girar. */
+  const reading = useRef(0);
   /** Otra pestaña guardó cambios mientras tanto. */
   const stale = useRef(false);
   /** Lo último que esta pestaña leyó o guardó. Si lo guardado es distinto, lo cambió otra. */
@@ -285,14 +287,12 @@ export default function WheelTool({ t }: { t: WheelText }) {
 
   async function importFile(file: File) {
     while (busy.current) await new Promise((resolve) => setTimeout(resolve, 200));
-    // Mientras se lee no se puede girar ni reemplazar la lista
-    busy.current = true;
+    reading.current++;
     const text = file.size > MAX_TEXT ? null : await file.arrayBuffer().then(
       (buffer) => decodeText(new Uint8Array(buffer)),
       () => null,
     );
-    busy.current = false;
-    if (stale.current) load();
+    reading.current--;
     const csv = /\.csv$/i.test(file.name) || file.type === "text/csv";
     const entries = text === null ? null : parseList(text, csv);
     if (entries === null) return setNotice(fill(t.badFile, { size: MAX_TEXT / 1000 }));
@@ -326,7 +326,7 @@ export default function WheelTool({ t }: { t: WheelText }) {
   }
 
   function spin() {
-    if (busy.current) return;
+    if (busy.current || reading.current > 0) return;
     if (finished) return startOver();
     if (!ready) return;
     busy.current = true;

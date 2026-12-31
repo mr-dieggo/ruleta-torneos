@@ -61,7 +61,14 @@ describe("parseList", () => {
     for (const separator of [",", ";", "\t"]) {
       expect(read(`Ana\nBenja${separator}3`, true)).toEqual([["Ana", 1], ["Benja", 3]]);
     }
-    expect(read("Ana,1\nBenja; el grande,2", true)).toEqual([["Ana", 1], ["Benja; el grande", 2]]);
+  });
+
+  it("CSV: si una fila tiene varios separadores, manda el que deja un peso al lado", () => {
+    for (const first of ["Ana", "Ana,1"]) {
+      expect(read(`${first}\nBenja; el grande,2`, true)).toEqual([["Ana", 1], ["Benja; el grande", 2]]);
+    }
+    expect(read("Ana\nCata;2,5\nPérez, Juan;3", true)).toEqual([["Ana", 1], ["Cata", 1], ["Pérez, Juan", 3]]);
+    expect(read("Nombre;Peso, en puntos\nAna;2", true)).toEqual([["Ana", 2]]);
   });
 
   it("CSV: solo quita la primera fila si es un encabezado", () => {
