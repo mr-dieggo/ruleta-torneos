@@ -6,7 +6,7 @@
 ## Resumen
 
 Sitio bilingüe con dos herramientas independientes: una ruleta para sorteos y un
-generador de torneos. Se publicará en `https://play.mrdieggo.dev`.
+generador de torneos. Se publica en `https://play.mrdieggo.dev`.
 
 Es un sitio estático: no hay servidor, cuentas ni base de datos. Lo que crea cada
 persona se guarda en el `localStorage` de su navegador.
@@ -25,7 +25,7 @@ pnpm dev        # servidor de desarrollo
 pnpm typecheck  # revisa los tipos
 pnpm test       # ejecuta los tests
 pnpm build      # compila en dist/
-pnpm preview    # sirve lo compilado
+pnpm preview    # sirve lo compilado como en Cloudflare, con sus cabeceras
 ```
 
 Un solo test: `pnpm test ruta/al/archivo.test.ts -t "nombre"`.
@@ -62,6 +62,9 @@ Una ruta publicada no se cambia sin redirección.
 - `public/og/`: imagen de 1200 × 630 por idioma que se ve al compartir. Es el dibujo
   de la portada: si cambia, hay que volver a capturarla.
 - `src/styles/global.css`: colores, tipografía y botones.
+- `src/lib/headers.ts`: cabeceras de seguridad y caché. La compilación las escribe en
+  `dist/_headers`, con la huella de cada script y estilo en línea.
+- `wrangler.jsonc`: publicación en Cloudflare Workers, solo archivos estáticos.
 
 El producto está descrito en [PRODUCT.md](PRODUCT.md) y el diseño en
 [DESIGN.md](DESIGN.md): léelos antes de cambiar la interfaz.
@@ -98,6 +101,9 @@ El producto está descrito en [PRODUCT.md](PRODUCT.md) y el diseño en
 - Los datos de un enlace compartido van en el fragmento (`#`) de la URL, que no
   llega al servidor.
 - Un dato dañado muestra un aviso y no borra lo que la persona ya tenía guardado.
+- La política de seguridad de contenido (CSP) solo admite recursos propios y nada en
+  línea sin huella. `pnpm dev` no la aplica: tras un cambio en la interfaz, revisa con
+  `pnpm build` y `pnpm preview` que la consola no muestre bloqueos.
 - Nunca subas secretos ni archivos `.env`.
 
 ## Accesibilidad y rendimiento
@@ -108,6 +114,13 @@ El producto está descrito en [PRODUCT.md](PRODUCT.md) y el diseño en
 - Con `prefers-reduced-motion` no hay animaciones de giro ni de celebración.
 - Metas: Lighthouse de 95 o más en móvil y menos de 50 KB de JavaScript
   comprimido por herramienta.
+
+## Publicación
+
+- Cloudflare Workers Builds compila con `pnpm build`. `main` se publica con
+  `pnpm wrangler deploy`; las demás ramas, como vista previa con
+  `pnpm wrangler preview`.
+- Los agentes no publican: ni `wrangler deploy` ni cambios en la cuenta de Cloudflare.
 
 ## Ramas, commits y PR
 

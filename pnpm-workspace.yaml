@@ -12,3 +12,6 @@ overrides:
   "svgo>css-select": "^7.0.0"
   "node-html-parser>css-select": "^7.0.0"
   "css-select>domutils": "^4.1.0"
+  # miniflare (de wrangler) fija una versión con vulnerabilidades. Solo se usa en
+  # desarrollo. Quitar cuando `pnpm audit` pase sin ellas.
+  "miniflare>ws": "^8.23.4"
