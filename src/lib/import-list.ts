@@ -84,11 +84,11 @@ function parseCsv(text: string): string[][] | null {
 
 /**
  * Separador según la primera línea que tenga alguno, sin contar lo que va entre comillas. Si hay
- * varios, manda el que deja un peso en la segunda columna; el otro es parte del nombre. Excel en
+ * varios, manda el que deja un número en la segunda columna; el otro es parte del nombre. Excel en
  * español separa con punto y coma y deja las comas sin comillas.
  */
 function findSeparator(text: string): string {
   const line = text.replace(/"[^"]*"/g, "").split(/[\r\n]+/).find((row) => /[,;\t]/.test(row)) ?? "";
   const found = ["\t", ";", ","].filter((char) => line.includes(char));
-  return found.find((char) => /^\s*\d+([.,]\d+)?\s*$/.test(line.split(char)[1]!)) ?? found[0] ?? ",";
+  return found.find((char) => /^\s*[-+]?\d+([.,]\d+)?\s*$/.test(line.split(char)[1]!)) ?? found[0] ?? ",";
 }

@@ -68,6 +68,8 @@ describe("parseList", () => {
       expect(read(`${first}\nBenja; el grande,2`, true)).toEqual([["Ana", 1], ["Benja; el grande", 2]]);
     }
     expect(read("Ana\nCata;2,5\nPérez, Juan;3", true)).toEqual([["Ana", 1], ["Cata", 1], ["Pérez, Juan", 3]]);
+    // Un peso que no sirve tampoco cambia el separador
+    expect(read("Ana;-2,5\nBenja;3", true)).toEqual([["Ana", 1], ["Benja", 3]]);
     expect(read("Nombre;Peso, en puntos\nAna;2", true)).toEqual([["Ana", 2]]);
   });
 
