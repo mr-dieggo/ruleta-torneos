@@ -1,16 +1,20 @@
 import { describe, expect, it } from "vitest";
 import {
+  hurryCurve,
+  hurryFrom,
   labelSize,
   labelTurn,
   labelWidth,
   landingTurn,
   pointAt,
   POINTER,
+  pointerTilt,
   sectorAt,
   sectorPath,
   sectors,
-  spinTime,
+  spinCurve,
   tickTimes,
+  timeAt,
 } from "./wheel";
 
 describe("sectors", () => {
@@ -100,25 +104,54 @@ describe("tamaño de los nombres", () => {
   });
 });
 
-describe("sonido del giro", () => {
-  it("la curva parte en 0, termina en 1 y nunca retrocede", () => {
-    const steps = Array.from({ length: 101 }, (_, i) => spinTime(i / 100));
-    expect(steps[0]).toBeCloseTo(0, 3);
-    expect(steps[100]).toBeCloseTo(1, 3);
-    for (let i = 1; i < steps.length; i++) expect(steps[i]!).toBeGreaterThanOrEqual(steps[i - 1]!);
+describe("movimiento del giro", () => {
+  it.each([
+    ["al girar", spinCurve],
+    ["al apurarlo", hurryCurve],
+  ])("parte en 0, termina en 1 y nunca retrocede %s", (_, curve) => {
+    const steps = Array.from({ length: 1001 }, (_, i) => curve(i / 1000));
+    expect(steps[0]).toBeCloseTo(0, 6);
+    expect(steps[1000]).toBeCloseTo(1, 6);
+    for (let i = 1; i < steps.length; i++) {
+      expect(steps[i]!).toBeGreaterThanOrEqual(steps[i - 1]!);
+      // Sin saltos entre los tramos
+      expect(steps[i]! - steps[i - 1]!).toBeLessThan(0.004);
+    }
+    for (const progress of [0.1, 0.5, 0.99]) expect(curve(timeAt(curve, progress))).toBeCloseTo(progress, 4);
   });
 
-  it("suena una vez por cada línea que pasa por la flecha", () => {
+  it("con ocho nombres, cruza dos o tres líneas en el último segundo y medio", () => {
+    const list = sectors(new Array<number>(8).fill(1));
+    list.forEach((sector) => {
+      for (const within of [0, 0.5, 1]) {
+        const last = tickTimes(list, 0, landingTurn(sector, 0, 5, within), 4500).filter((time) => time > 3000);
+        expect(last.length).toBeGreaterThanOrEqual(2);
+        expect(last.length).toBeLessThanOrEqual(3);
+      }
+    });
+  });
+
+  it("al apurarlo sigue desde donde se ve y termina en el mismo lugar, sin vueltas de más", () => {
+    for (let current = 0; current < 2000; current += 7) {
+      const from = hurryFrom(current, 2000);
+      expect((from - current) % 360).toBeCloseTo(0, 6);
+      expect(from).toBeGreaterThanOrEqual(current);
+      expect(2000 - from).toBeGreaterThan(0);
+      expect(2000 - from).toBeLessThan(540);
+    }
+  });
+
+  it("cuenta una vez cada línea que pasa por la flecha", () => {
     const list = sectors([1, 1, 1, 1]);
     // Una vuelta exacta cruza las cuatro líneas
-    expect(tickTimes(list, 10, 370, 4000, 0)).toHaveLength(4);
+    expect(tickTimes(list, 10, 370, 4000, spinCurve, 0)).toHaveLength(4);
   });
 
   it("no se salta los sectores muy finos", () => {
     const list = sectors([99, 1]);
     const to = landingTurn(list[0]!, 0, 6, 0.5);
     // Seis vueltas y algo más, con dos líneas por vuelta
-    expect(tickTimes(list, 0, to, 4500, 0).length).toBeGreaterThanOrEqual(12);
+    expect(tickTimes(list, 0, to, 4500, spinCurve, 0).length).toBeGreaterThanOrEqual(12);
     // Las dos líneas del sector fino pasan casi juntas: suena una vez por vuelta
     expect(tickTimes(list, 0, to, 4500).length).toBeGreaterThanOrEqual(6);
   });
@@ -128,5 +161,19 @@ describe("sonido del giro", () => {
     const times = tickTimes(list, 0, 2300, 4500);
     expect(times.length).toBeGreaterThan(20);
     for (let i = 1; i < times.length; i++) expect(times[i]! - times[i - 1]!).toBeGreaterThanOrEqual(50);
+  });
+
+  it("la flecha parte y termina derecha, y nunca se pasa de su inclinación", () => {
+    for (const ticks of [[], [1000], [100, 150, 210, 4490], tickTimes(sectors([1, 1, 1]), 0, 2000, 4500)]) {
+      const frames = pointerTilt(ticks, 4500);
+      expect(frames[0]).toEqual({ at: 0, angle: 0 });
+      expect(frames.at(-1)).toEqual({ at: 1, angle: 0 });
+      expect(frames.filter(({ angle }) => angle === -14)).toHaveLength(ticks.length);
+      frames.forEach(({ at, angle }, i) => {
+        expect(at).toBeGreaterThanOrEqual(frames[i - 1]?.at ?? 0);
+        expect(angle).toBeGreaterThanOrEqual(-14);
+        expect(angle).toBeLessThanOrEqual(0);
+      });
+    }
   });
 });

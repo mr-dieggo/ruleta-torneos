@@ -43,6 +43,9 @@ export function takeEarlyChoices(): HTMLInputElement[] {
   return early;
 }
 
+/** Si hay animaciones. Lo decide el script de `Layout.astro`, que avisa los cambios con `motionchange`. */
+export const hasMotion = () => document.documentElement.dataset.motion === "on";
+
 export function readSaved(key: string): string | null {
   try {
     return localStorage.getItem(key);

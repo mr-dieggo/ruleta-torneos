@@ -1,0 +1,39 @@
+---
+/** Pregunta de la primera visita. La muestra y la responde el script de `Layout.astro`. */
+import type { Lang } from "../i18n/routes";
+import { ui } from "../i18n/ui";
+
+interface Props {
+  lang: Lang;
+}
+
+const t = ui[Astro.props.lang].motion;
+---
+
+<aside class="floor-yellow" aria-label={t.label}>
+  <p><b>{t.question}</b> {t.hint}</p>
+  <button type="button" class="btn btn-line btn-small" data-motion-set="on" aria-label={t.yes.full}>{t.yes.short}</button>
+  <button type="button" class="btn btn-line btn-small" data-motion-set="off" aria-label={t.no.full}>{t.no.short}</button>
+</aside>
+
+<style>
+  aside {
+    display: none;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem 1rem;
+    padding: 0.75rem var(--gutter);
+    border-bottom: var(--stroke) solid var(--color-line);
+  }
+  :global(:root[data-motion-ask]) aside {
+    display: flex;
+  }
+  p {
+    flex: 1 1 15rem;
+  }
+  @media print {
+    :global(:root[data-motion-ask]) aside {
+      display: none;
+    }
+  }
+</style>

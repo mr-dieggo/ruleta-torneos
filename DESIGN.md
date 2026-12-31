@@ -120,7 +120,7 @@ Lo que se lee de lejos (títulos, nombres, marcadores, botones) va en letra muy 
 - Nombres grandes, en letra condensada y pesada.
 - Botones con forma de cápsula pintada.
 - Superficies planas, sin sombras.
-- Un solo momento animado.
+- Movimiento solo para contar un sorteo o un partido, y siempre se puede quitar.
 
 ## Colors
 
@@ -278,7 +278,10 @@ Una `dl` con líneas de 3px en `--mark` entre filas: nombre en letra condensada 
 - **Enlace compartido:** si ya hay una lista, una franja amarilla arriba pregunta antes de reemplazarla.
 - **Llevar a un torneo:** un enlace junto al historial, desde dos participantes. Abre la página de torneos con los resultados como participantes de un torneo por empezar.
 - **Sonido:** apagado por defecto. Un golpe por cada línea que pasa por la flecha y dos notas al final.
-- **Giro:** 4,5s y se frena de a poco. Con `prefers-reduced-motion` el resultado sale sin girar.
+- **Giro:** 4,5s. Toma velocidad en un cuarto de segundo, la mantiene y frena desde los 1,8s: con ocho nombres, dos o tres líneas cruzan la flecha en el último segundo y medio. Cada línea inclina la flecha 14 grados.
+- **Acelerar:** durante el giro el botón pasa a ser de línea y dice «Acelerar». La ruleta se detiene en 0,6s en el mismo lugar. No atiende toques en el primer medio segundo, cuando faltan menos de 0,6s ni en el medio segundo que sigue al resultado, para que uno doble no apure el giro ni empiece otro.
+- **Al salir el resultado:** el sector se pinta de amarillo desde el centro (0,25s) y el nombre entra creciendo de 90 a 100 % (0,2s).
+- **Animaciones:** se quitan o se activan arriba, junto al sonido. Sin ellas el resultado sale sin girar; si se quitan a mitad de un giro, sale en el momento.
 
 ### Herramienta de los torneos
 
@@ -319,7 +322,12 @@ Pasos y preguntas frecuentes, debajo de cada herramienta. Desde 64rem, dos colum
 
 ### Motion
 
-Hay un solo momento animado, en el inicio: la ruleta gira (2,4s), la línea sale hacia la llave (0,7s, desde 2,1s) y el nombre del ganador se vuelve amarillo (0,3s, desde 2,7s). Ocurre una vez, cuando el dibujo entra en pantalla. Con `prefers-reduced-motion: reduce` se ve directamente el estado final y el desplazamiento suave se desactiva.
+Las animaciones dependen de `data-motion` en `<html>` (`on` u `off`), que pone el script de `Layout.astro`. Manda lo que la persona eligió; mientras no elija, vale `prefers-reduced-motion`. Sin animaciones se ve directamente el estado final y el desplazamiento suave se desactiva.
+
+- **Pregunta de la primera visita:** una franja amarilla bajo el encabezado, en todas las páginas, con «Sí» y «No». No tapa nada y se queda hasta que se responde.
+- **Botón:** «Quitar animaciones» o «Activar animaciones», arriba en la ruleta y en los torneos.
+- **Portada:** la ruleta gira (2,4s), se pinta el sector (0,25s, desde 2,3s), la línea sale hacia la llave (0,6s, desde 2,5s) y aparece el nombre en su partido (0,3s, desde 3s). No se sabe quién sale hasta que se detiene. Ocurre una vez, cuando el dibujo entra en pantalla.
+- **Ruleta:** el giro, la flecha y el resultado, descritos en su sección.
 
 ## Do's and Don'ts
 
@@ -330,7 +338,7 @@ Hay un solo momento animado, en el inicio: la ruleta gira (2,4s), la línea sale
 - Marca al ganador con algo más que color: puntero, peso de la letra (900 frente a 600) o grosor de la línea (8 frente a 3).
 - Usa la letra condensada para nombres, marcadores, títulos y botones, y `tabular-nums` en los marcadores.
 - Usa las líneas para dibujar o separar algo real: un sector, un cruce, una fila.
-- Muestra el estado final sin animación con `prefers-reduced-motion`.
+- Pon toda animación dentro de `:root[data-motion="on"]`, y muestra el estado final sin ella.
 
 ### Don't:
 

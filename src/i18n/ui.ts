@@ -5,6 +5,8 @@ import { MAX_HISTORY, MAX_WEIGHT, type Mode } from "../lib/wheel-list";
 import type { Lang, Tool } from "./routes";
 
 type Choice = { name: string; text: string };
+/** `full` es el nombre del botón para quien no ve la pregunta al lado. */
+type Answer = { short: string; full: string };
 type ModeText = Record<Mode, Choice>;
 type FormatText = Record<Format, Choice>;
 
@@ -26,6 +28,7 @@ export interface WheelText {
   drawing: string;
   spin: string;
   spinning: string;
+  hurry: string;
   ready: string;
   needTwo: string;
   /** Va justo antes del nombre que salió. */
@@ -64,6 +67,8 @@ export interface WheelText {
   weightLabel: string;
   soundOn: string;
   soundOff: string;
+  motionOn: string;
+  motionOff: string;
   importFile: string;
   importHint: string;
   imported: string;
@@ -103,6 +108,8 @@ export interface BracketText {
   description: string;
   noScript: string;
   heading: string;
+  motionOn: string;
+  motionOff: string;
   needTwo: string;
   ready: string;
   byes: string;
@@ -220,6 +227,8 @@ interface Text {
   toDark: string;
   toLight: string;
   switchTo: string;
+  /** Pregunta de la primera visita. */
+  motion: { label: string; question: string; hint: string; yes: Answer; no: Answer };
   home: {
     title: string;
     /** Para buscadores y al compartir. */
@@ -277,6 +286,13 @@ export const ui: Record<Lang, Text> = {
     toDark: "Tema oscuro",
     toLight: "Tema claro",
     switchTo: "English",
+    motion: {
+      label: "Animaciones",
+      question: "¿Quieres animaciones?",
+      hint: "Puedes cambiarlo cuando quieras en la ruleta y en los torneos.",
+      yes: { short: "Sí", full: "Sí, con animaciones" },
+      no: { short: "No", full: "No, sin animaciones" },
+    },
     home: {
       title: "Ruleta y torneos entre amigos",
       description:
@@ -313,6 +329,7 @@ export const ui: Record<Lang, Text> = {
       drawing: "Ruleta. Nombres: {count}.",
       spin: "Girar",
       spinning: "Girando…",
+      hurry: "Acelerar",
       ready: "Lista para girar.",
       needTwo: "Agrega al menos dos nombres para girar.",
       result: "Salió",
@@ -349,6 +366,8 @@ export const ui: Record<Lang, Text> = {
       weightLabel: "Peso de {name}",
       soundOn: "Activar sonido",
       soundOff: "Quitar sonido",
+      motionOn: "Activar animaciones",
+      motionOff: "Quitar animaciones",
       importFile: "Importar",
       importHint: "Importa un .txt con un nombre por línea, o un .csv con el nombre y, si quieres, el peso.",
       imported: "Nombres importados: {count}.",
@@ -381,6 +400,8 @@ export const ui: Record<Lang, Text> = {
         "Arma torneos de eliminación simple, doble o liga para 2 a 64 participantes y anota quién gana. Gratis y sin cuenta.",
       noScript: "Los torneos necesitan JavaScript. Actívalo en tu navegador para usarlos.",
       heading: "Torneos",
+      motionOn: "Activar animaciones",
+      motionOff: "Quitar animaciones",
       needTwo: "Agrega al menos dos participantes para empezar.",
       ready: "Todo listo. Partidos: {count}.",
       byes: "Pases libres en la primera ronda: {count}.",
@@ -600,6 +621,13 @@ export const ui: Record<Lang, Text> = {
     toDark: "Dark theme",
     toLight: "Light theme",
     switchTo: "Español",
+    motion: {
+      label: "Animations",
+      question: "Do you want animations?",
+      hint: "You can change this any time on the wheel and the brackets.",
+      yes: { short: "Yes", full: "Yes, with animations" },
+      no: { short: "No", full: "No, without animations" },
+    },
     home: {
       title: "Wheel & Brackets for you and your friends",
       description:
@@ -636,6 +664,7 @@ export const ui: Record<Lang, Text> = {
       drawing: "Wheel. Names: {count}.",
       spin: "Spin",
       spinning: "Spinning…",
+      hurry: "Speed up",
       ready: "Ready to spin.",
       needTwo: "Add at least two names to spin.",
       result: "It picked",
@@ -672,6 +701,8 @@ export const ui: Record<Lang, Text> = {
       weightLabel: "Weight for {name}",
       soundOn: "Turn sound on",
       soundOff: "Turn sound off",
+      motionOn: "Turn animations on",
+      motionOff: "Turn animations off",
       importFile: "Import",
       importHint: "Import a .txt with one name per line, or a .csv with the name and, if you like, the weight.",
       imported: "Names imported: {count}.",
@@ -704,6 +735,8 @@ export const ui: Record<Lang, Text> = {
         "Run single-elimination, double-elimination or league tournaments for 2 to 64 players and record who wins. Free and with no account.",
       noScript: "The brackets need JavaScript. Turn it on in your browser to use them.",
       heading: "Brackets",
+      motionOn: "Turn animations on",
+      motionOff: "Turn animations off",
       needTwo: "Add at least two players to start.",
       ready: "All set. Matches: {count}.",
       byes: "Byes in the first round: {count}.",

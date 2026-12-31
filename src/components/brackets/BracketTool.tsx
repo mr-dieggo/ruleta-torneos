@@ -34,6 +34,7 @@ import { standings } from "../../lib/standings";
 import AddNames from "../shared/AddNames";
 import BigName from "../shared/BigName";
 import { copyText, EXAMPLE, fill, limitedValue, newId, readSaved, takeEarlyChoices } from "../shared/helpers";
+import MotionButton from "../shared/MotionButton";
 import NoticeBox from "../shared/NoticeBox";
 import Offer from "../shared/Offer";
 import "../shared/tool.css";
@@ -439,6 +440,9 @@ export default function BracketTool({ t }: { t: BracketText }) {
       <div class="stage floor-teal">
         <div class="stage-top">
           <h1>{t.heading}</h1>
+          <div class="screen-only">
+            <MotionButton t={t} />
+          </div>
         </div>
         <p class="result" role="status" ref={result}>
           {resultText()}

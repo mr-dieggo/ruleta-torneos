@@ -6,6 +6,7 @@ import sansFont from "@fontsource-variable/sofia-sans/files/sofia-sans-latin-wgh
 import displayFont from "@fontsource-variable/sofia-sans-extra-condensed/files/sofia-sans-extra-condensed-latin-wght-normal.woff2?url";
 import Footer from "../components/Footer.astro";
 import Header from "../components/Header.astro";
+import MotionAsk from "../components/MotionAsk.astro";
 import type { Lang, Page } from "../i18n/routes";
 import { otherLang } from "../i18n/routes";
 import { ui } from "../i18n/ui";
@@ -103,6 +104,45 @@ const locales = { es: "es_LA", en: "en_US" };
         });
       })();
     </script>
+    {/* Con o sin animaciones: manda lo que eligió la persona y, mientras no elija, su sistema */}
+    <script is:inline>
+      (() => {
+        const root = document.documentElement;
+        const system = matchMedia("(prefers-reduced-motion: reduce)");
+        let saved = null;
+        const apply = () => {
+          const chosen = saved === "on" || saved === "off";
+          const motion = chosen ? saved : system.matches ? "off" : "on";
+          root.toggleAttribute("data-motion-ask", !chosen);
+          if (root.dataset.motion === motion) return;
+          root.dataset.motion = motion;
+          document.dispatchEvent(new Event("motionchange"));
+        };
+        const load = () => {
+          try {
+            saved = localStorage.getItem("motion");
+          } catch {}
+          apply();
+        };
+        load();
+        system.addEventListener("change", apply);
+        addEventListener("pageshow", (e) => e.persisted && load());
+        addEventListener("storage", (e) => (e.key === "motion" || e.key === null) && load());
+        document.addEventListener("click", (e) => {
+          const button = e.target.closest?.("[data-motion-set]");
+          if (!button) return;
+          const { motionSet } = button.dataset;
+          const asked = motionSet !== "toggle";
+          saved = asked ? motionSet : root.dataset.motion === "on" ? "off" : "on";
+          apply();
+          // La pregunta desaparece: el foco sigue en el contenido
+          if (asked) document.getElementById("contenido").focus({ preventScroll: true });
+          try {
+            localStorage.setItem("motion", saved);
+          } catch {}
+        });
+      })();
+    </script>
   </head>
   <body class="floor-teal flex min-h-dvh flex-col">
     <a
@@ -112,6 +152,7 @@ const locales = { es: "es_LA", en: "en_US" };
       {t.skip}
     </a>
     <Header lang={lang} page={page} />
+    <MotionAsk lang={lang} />
     <main id="contenido" tabindex="-1" class="grow outline-none">
       <slot />
     </main>

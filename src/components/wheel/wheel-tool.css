@@ -5,10 +5,6 @@
     max-height: max(18rem, calc(100svh - 24.5rem));
     cursor: pointer;
 
-    /* La duración y la curva van en el componente, para que el sonido siga el giro */
-    .turning {
-      transition-property: transform;
-    }
     .turning path {
       fill: var(--color-wheel);
       stroke: var(--color-line);
@@ -20,7 +16,8 @@
       font-weight: 800;
       text-anchor: end;
     }
-    .winner path {
+    /* Se pinta desde el centro sobre el sector */
+    .turning .paint {
       fill: var(--color-yellow);
     }
     .turning .thin {
@@ -43,11 +40,41 @@
       stroke: var(--color-ink);
       stroke-width: 5;
       stroke-linejoin: round;
+      /* Se inclina desde su base, no desde la punta */
+      transform-box: fill-box;
+      transform-origin: right center;
     }
   }
-  @media (prefers-reduced-motion: reduce) {
-    .wheel .turning {
-      transition: none;
+  /* En la primera visita, la pregunta de las animaciones ocupa parte del alto */
+  :root[data-motion-ask] .stage:not(:fullscreen) .wheel {
+    max-height: max(18rem, calc(100svh - 29.5rem));
+  }
+  /* El giro y la flecha se mueven desde el componente, para que el sonido vaya a la par */
+  :root[data-motion="on"] {
+    .wheel .paint {
+      animation: paint 0.25s cubic-bezier(0.2, 0.8, 0.3, 1);
+    }
+    .wheel .winner text {
+      animation: ink 0.25s;
+    }
+    .result strong {
+      animation: enter 0.2s cubic-bezier(0.2, 0.8, 0.3, 1);
+    }
+  }
+  @keyframes paint {
+    from {
+      transform: scale(0);
+    }
+  }
+  @keyframes ink {
+    from {
+      fill: var(--color-line);
+    }
+  }
+  @keyframes enter {
+    from {
+      opacity: 0;
+      transform: scale(0.9);
     }
   }
   .spin {
