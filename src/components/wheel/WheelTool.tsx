@@ -117,7 +117,7 @@ export default function WheelTool({ t }: { t: WheelText }) {
   const [offer, setOffer] = useState<WheelState | "damaged" | null>(null);
   const [sound, setSound] = useState(false);
   const [canSave, setCanSave] = useState(true);
-  const [canExpand, setCanExpand] = useState(true);
+  const [canExpand, setCanExpand] = useState(false);
   const [expanded, setExpanded] = useState(false);
 
   const stage = useRef<HTMLDivElement>(null);

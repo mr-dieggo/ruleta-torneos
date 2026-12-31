@@ -1,0 +1,17 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "ruleta-torneos",
+  "compatibility_date": "2026-12-17",
+  // Solo archivos: no hay código que se ejecute en el servidor
+  "assets": {
+    "directory": "./dist",
+    // Muestra el 404.html más cercano: /en/ tiene el suyo
+    "not_found_handling": "404-page"
+  },
+  "routes": [{ "pattern": "play.mrdieggo.dev", "custom_domain": true }],
+  "workers_dev": false,
+  // Vista previa de cada PR. Cloudflare les agrega "noindex"
+  "preview_urls": true,
+  "previews": {},
+  "send_metrics": false
+}

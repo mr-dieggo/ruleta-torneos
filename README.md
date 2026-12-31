@@ -2,9 +2,11 @@
 
 Ruleta para sorteos y generador de torneos, en español e inglés. Sin cuentas ni servidor: todo queda en tu navegador.
 
-> **English:** a prize wheel and a tournament bracket generator, in Spanish and English. No accounts and no server: everything stays in your browser. Work in progress.
+**[play.mrdieggo.dev](https://play.mrdieggo.dev)**
 
-**Estado:** en construcción. El avance está en los [issues](https://github.com/mr-dieggo/ruleta-torneos/issues) y los [milestones](https://github.com/mr-dieggo/ruleta-torneos/milestones).
+> **English:** a prize wheel and a tournament bracket generator, in Spanish and English. No accounts and no server: everything stays in your browser. The wheel is ready; the brackets are under construction.
+
+**Estado:** la ruleta está lista y los torneos están en construcción. El avance está en los [issues](https://github.com/mr-dieggo/ruleta-torneos/issues) y los [milestones](https://github.com/mr-dieggo/ruleta-torneos/milestones).
 
 ## Qué tendrá la primera versión
 
@@ -14,7 +16,7 @@ Ruleta para sorteos y generador de torneos, en español e inglés. Sin cuentas n
 
 ## Tecnologías
 
-[Astro](https://astro.build), [Preact](https://preactjs.com), [Tailwind CSS](https://tailwindcss.com), TypeScript y [Vitest](https://vitest.dev).
+[Astro](https://astro.build), [Preact](https://preactjs.com), [Tailwind CSS](https://tailwindcss.com), TypeScript y [Vitest](https://vitest.dev). Se publica en [Cloudflare Workers](https://developers.cloudflare.com/workers/static-assets/).
 
 ## Desarrollo local
 
@@ -26,7 +28,7 @@ pnpm dev        # http://localhost:4321
 pnpm typecheck  # revisa los tipos
 pnpm test       # ejecuta los tests
 pnpm build      # compila en dist/
-pnpm preview    # sirve lo compilado
+pnpm preview    # sirve lo compilado como en Cloudflare
 ```
 
 Las reglas para contribuir están en [AGENTS.md](AGENTS.md).
