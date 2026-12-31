@@ -404,273 +404,276 @@ export default function WheelTool({ t, brackets }: Props) {
   };
 
   return (
-    <div class="tool wheel-tool">
-      <Offer
-        t={t}
-        text={offer && (offer === "damaged" ? offer : fill(t.linkOffer, { count: offer.items.length }))}
-        disabled={locked}
-        onUse={() => {
-          if (offer && offer !== "damaged") useShared(offer);
-          spinButton.current?.focus();
-        }}
-        onClose={() => {
-          setOffer(null);
-          spinButton.current?.focus();
-        }}
-      />
+    <>
+      <div class="tool">
+        <Offer
+          t={t}
+          text={offer && (offer === "damaged" ? offer : fill(t.linkOffer, { count: offer.items.length }))}
+          disabled={locked}
+          onUse={() => {
+            if (offer && offer !== "damaged") useShared(offer);
+            spinButton.current?.focus();
+          }}
+          onClose={() => {
+            setOffer(null);
+            spinButton.current?.focus();
+          }}
+        />
 
-      <div class="stage floor-teal" ref={stage}>
-        <div class="stage-top">
-          <h1>{t.heading}</h1>
-          <div>
-            <button type="button" class="site-link" onClick={toggleSound}>
-              {sound ? t.soundOff : t.soundOn}
-            </button>
-            {/* Si no se puede usar, se oculta sin quitarlo: así la ruleta no se mueve al cargar */}
-            <button type="button" class={canExpand ? "site-link" : "site-link invisible"} onClick={toggleExpanded}>
-              {expanded ? t.collapse : t.expand}
-            </button>
+        <div class="stage floor-teal" ref={stage}>
+          <div class="stage-top">
+            <h1>{t.heading}</h1>
+            <div>
+              <button type="button" class="site-link" onClick={toggleSound}>
+                {sound ? t.soundOff : t.soundOn}
+              </button>
+              {/* Si no se puede usar, se oculta sin quitarlo: así la ruleta no se mueve al cargar */}
+              <button type="button" class={canExpand ? "site-link" : "site-link invisible"} onClick={toggleExpanded}>
+                {expanded ? t.collapse : t.expand}
+              </button>
+            </div>
           </div>
-        </div>
-        <p class="result" role="status">
-          {resultText()}
-        </p>
-        <svg
-          class="wheel"
-          viewBox="-310 -310 660 620"
-          role="img"
-          aria-label={fill(t.drawing, { count: shown.length })}
-          onClick={() => !finished && spin()}
-        >
-          <g
-            class="turning"
-            style={
-              turn
-                ? {
-                    transform: `rotate(${turn}deg)`,
-                    transitionDuration: phase === "spin" ? `${SPIN_MS}ms` : "0ms",
-                    transitionTimingFunction: `cubic-bezier(${SPIN_EASE.join()})`,
-                  }
-                : undefined
-            }
+          <p class="result" role="status">
+            {resultText()}
+          </p>
+          <svg
+            class="wheel"
+            viewBox="-310 -310 660 620"
+            role="img"
+            aria-label={fill(t.drawing, { count: shown.length })}
+            onClick={() => !finished && spin()}
           >
-            {shown.map((item, i) => {
-              const sector = wheel[i]!;
-              const name = shorten(cleanName(item.name));
-              const place = pointAt(sector.mid, RADIUS * 0.93);
-              const size = labelSize(sector, labelWidth(name), RADIUS);
-              return (
-                <g key={item.id} class={winner?.id === item.id ? "winner" : undefined}>
-                  <path d={sectorPath(sector, RADIUS)} stroke-width={Math.min(5, 150 / shown.length)} />
-                  <text
-                    font-size={size}
-                    dy="0.33em"
-                    transform={`translate(${place.x} ${place.y}) rotate(${sector.mid - 90})`}
-                  >
-                    {name}
-                  </text>
-                </g>
-              );
-            })}
-            {thinWinner && <path class="thin" d={sectorPath(thinWinner, RADIUS)} />}
-          </g>
-          <circle class="rim" r={RADIUS} />
-          <circle class="hub" r={RADIUS * 0.12} />
-          <path class="pointer" d="M293 0L345 -26V26Z" />
-        </svg>
-        <button
-          type="button"
-          class="btn btn-fill spin"
-          ref={spinButton}
-          aria-disabled={locked || !(ready || finished)}
-          onClick={spin}
-        >
-          {finished ? t.restart : t.spin}
-        </button>
-        <p class="progress" role="status">
-          {progressText()}
-        </p>
+            <g
+              class="turning"
+              style={
+                turn
+                  ? {
+                      transform: `rotate(${turn}deg)`,
+                      transitionDuration: phase === "spin" ? `${SPIN_MS}ms` : "0ms",
+                      transitionTimingFunction: `cubic-bezier(${SPIN_EASE.join()})`,
+                    }
+                  : undefined
+              }
+            >
+              {shown.map((item, i) => {
+                const sector = wheel[i]!;
+                const name = shorten(cleanName(item.name));
+                const place = pointAt(sector.mid, RADIUS * 0.93);
+                const size = labelSize(sector, labelWidth(name), RADIUS);
+                return (
+                  <g key={item.id} class={winner?.id === item.id ? "winner" : undefined}>
+                    <path d={sectorPath(sector, RADIUS)} stroke-width={Math.min(5, 150 / shown.length)} />
+                    <text
+                      font-size={size}
+                      dy="0.33em"
+                      transform={`translate(${place.x} ${place.y}) rotate(${sector.mid - 90})`}
+                    >
+                      {name}
+                    </text>
+                  </g>
+                );
+              })}
+              {thinWinner && <path class="thin" d={sectorPath(thinWinner, RADIUS)} />}
+            </g>
+            <circle class="rim" r={RADIUS} />
+            <circle class="hub" r={RADIUS * 0.12} />
+            <path class="pointer" d="M293 0L345 -26V26Z" />
+          </svg>
+          <button
+            type="button"
+            class="btn btn-fill spin"
+            ref={spinButton}
+            aria-disabled={locked || !(ready || finished)}
+            onClick={spin}
+          >
+            {finished ? t.restart : t.spin}
+          </button>
+          <p class="progress" role="status">
+            {progressText()}
+          </p>
+        </div>
+
+        <section class="names floor-orange" aria-labelledby="nombres-titulo">
+          <div class="names-top">
+            <h2 id="nombres-titulo">{t.names}</h2>
+            <p>{fill(t.count, { count: named.length, max: MAX_NAMES })}</p>
+          </div>
+          <div role="status">{!canSave && <p class="warning">{t.unsaved}</p>}</div>
+          <fieldset disabled={locked}>
+            <legend class="sr-only">{t.names}</legend>
+
+            <fieldset class="modes" aria-describedby="modo-ayuda">
+              <legend>{t.mode}</legend>
+              <div>
+                {MODES.map((value) => (
+                  <label key={value}>
+                    <input
+                      type="radio"
+                      class="sr-only"
+                      name="modo"
+                      checked={mode === value}
+                      onChange={() => changeSetting({ mode: value })}
+                    />
+                    <span>{t.modes[value].name}</span>
+                  </label>
+                ))}
+              </div>
+              <p id="modo-ayuda">{t.modes[mode].text}</p>
+            </fieldset>
+
+            <AddNames t={t} input={addInput} onAdd={addNames} onTooLong={() => setNotice(t.tooLong)} />
+
+            {noticeAt("names")}
+
+            {items.length > 0 && (
+              <>
+                <div class="check">
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={weighted}
+                      aria-describedby={weighted ? "peso-ayuda" : undefined}
+                      onChange={(event) => changeSetting({ weighted: event.currentTarget.checked })}
+                    />
+                    {t.useWeights}
+                  </label>
+                  {weighted && <p id="peso-ayuda">{fill(t.weightHint, { max: MAX_WEIGHT })}</p>}
+                </div>
+                <ul ref={list}>
+                  {items.map((item, i) => {
+                    const label = cleanName(item.name) || i + 1;
+                    const out = mode === "elimination" && item.out;
+                    return (
+                      <li key={item.id} class={out ? "out" : undefined}>
+                        <input
+                          class="field"
+                          value={item.name}
+                          autocomplete="off"
+                          aria-label={fill(t.nameLabel, { n: i + 1 })}
+                          aria-describedby={out ? `salio-${item.id}` : undefined}
+                          onInput={(event) => changeItem(item.id, { name: limitedValue(event) })}
+                        />
+                        {out && <span id={`salio-${item.id}`}>{t.out}</span>}
+                        {mode === "accumulation" && (
+                          <span>
+                            <span class="sr-only">{fill(t.points, { name: label, count: item.wins })}</span>
+                            <b aria-hidden="true">{item.wins}</b>
+                          </span>
+                        )}
+                        {weighted && (
+                          <input
+                            class="field weight"
+                            type="number"
+                            inputMode="numeric"
+                            min={1}
+                            max={MAX_WEIGHT}
+                            value={item.weight}
+                            aria-label={fill(t.weightLabel, { name: label })}
+                            onInput={(event) => {
+                              const weight = Math.min(Math.trunc(Number(event.currentTarget.value)), MAX_WEIGHT);
+                              // Mientras se escribe puede quedar vacío o a medias: vale el peso anterior
+                              if (weight >= 1 && weight !== item.weight) changeItem(item.id, { weight });
+                            }}
+                            onBlur={(event) => (event.currentTarget.value = String(item.weight))}
+                          />
+                        )}
+                        <button type="button" aria-label={fill(t.remove, { name: label })} onClick={() => remove(i)}>
+                          <svg viewBox="0 0 20 20" aria-hidden="true">
+                            <path d="M4 4L16 16M16 4L4 16" />
+                          </svg>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </>
+            )}
+
+            <div class="actions">
+              {items.length === 0 && !notice?.undo && (
+                <button
+                  type="button"
+                  class="btn btn-line btn-small"
+                  onClick={() => {
+                    addNames(EXAMPLE);
+                    addInput.current?.focus();
+                  }}
+                >
+                  {t.example}
+                </button>
+              )}
+              {hasProgress(state) && (
+                <button
+                  type="button"
+                  class="btn btn-line btn-small"
+                  onClick={() => {
+                    startOver();
+                    focusUndo();
+                  }}
+                >
+                  {t.restart}
+                </button>
+              )}
+              {items.length > 0 && (
+                <button
+                  type="button"
+                  class="btn btn-line btn-small"
+                  onClick={() => change({ items: shuffle(items) }, t.shuffled)}
+                >
+                  {t.shuffle}
+                </button>
+              )}
+              {named.length > 0 && (
+                <button
+                  type="button"
+                  class="btn btn-line btn-small"
+                  onClick={() =>
+                    copy(location.origin + location.pathname + LINK_PREFIX + encodeLink(state), t.linkCopied, "names")
+                  }
+                >
+                  {t.share}
+                </button>
+              )}
+              <button
+                type="button"
+                class="btn btn-line btn-small"
+                aria-describedby="importar-ayuda"
+                onClick={() => fileInput.current?.click()}
+              >
+                {t.importFile}
+              </button>
+              {items.length > 0 && (
+                <button
+                  type="button"
+                  class="btn btn-line btn-small"
+                  onClick={() => {
+                    change({ items: [] }, t.cleared, { undo: state });
+                    focusUndo();
+                  }}
+                >
+                  {t.clear}
+                </button>
+              )}
+            </div>
+            <p id="importar-ayuda">{t.importHint}</p>
+            <input
+              type="file"
+              hidden
+              ref={fileInput}
+              accept=".txt,.csv,text/plain,text/csv"
+              onChange={(event) => {
+                const input = event.currentTarget;
+                const file = input.files?.[0];
+                if (file) void importFile(file);
+                // Permite elegir el mismo archivo otra vez
+                input.value = "";
+              }}
+            />
+          </fieldset>
+        </section>
       </div>
 
-      <section class="names floor-orange" aria-labelledby="nombres-titulo">
-        <div class="names-top">
-          <h2 id="nombres-titulo">{t.names}</h2>
-          <p>{fill(t.count, { count: named.length, max: MAX_NAMES })}</p>
-        </div>
-        <div role="status">{!canSave && <p class="warning">{t.unsaved}</p>}</div>
-        <fieldset disabled={locked}>
-          <legend class="sr-only">{t.names}</legend>
-
-          <fieldset class="modes" aria-describedby="modo-ayuda">
-            <legend>{t.mode}</legend>
-            <div>
-              {MODES.map((value) => (
-                <label key={value}>
-                  <input
-                    type="radio"
-                    class="sr-only"
-                    name="modo"
-                    checked={mode === value}
-                    onChange={() => changeSetting({ mode: value })}
-                  />
-                  <span>{t.modes[value].name}</span>
-                </label>
-              ))}
-            </div>
-            <p id="modo-ayuda">{t.modes[mode].text}</p>
-          </fieldset>
-
-          <AddNames t={t} input={addInput} onAdd={addNames} onTooLong={() => setNotice(t.tooLong)} />
-
-          {noticeAt("names")}
-
-          {items.length > 0 && (
-            <>
-              <div class="check">
-                <label>
-                  <input
-                    type="checkbox"
-                    checked={weighted}
-                    aria-describedby={weighted ? "peso-ayuda" : undefined}
-                    onChange={(event) => changeSetting({ weighted: event.currentTarget.checked })}
-                  />
-                  {t.useWeights}
-                </label>
-                {weighted && <p id="peso-ayuda">{fill(t.weightHint, { max: MAX_WEIGHT })}</p>}
-              </div>
-              <ul ref={list}>
-                {items.map((item, i) => {
-                  const label = cleanName(item.name) || i + 1;
-                  const out = mode === "elimination" && item.out;
-                  return (
-                    <li key={item.id} class={out ? "out" : undefined}>
-                      <input
-                        class="field"
-                        value={item.name}
-                        autocomplete="off"
-                        aria-label={fill(t.nameLabel, { n: i + 1 })}
-                        aria-describedby={out ? `salio-${item.id}` : undefined}
-                        onInput={(event) => changeItem(item.id, { name: limitedValue(event) })}
-                      />
-                      {out && <span id={`salio-${item.id}`}>{t.out}</span>}
-                      {mode === "accumulation" && (
-                        <span>
-                          <span class="sr-only">{fill(t.points, { name: label, count: item.wins })}</span>
-                          <b aria-hidden="true">{item.wins}</b>
-                        </span>
-                      )}
-                      {weighted && (
-                        <input
-                          class="field weight"
-                          type="number"
-                          inputMode="numeric"
-                          min={1}
-                          max={MAX_WEIGHT}
-                          value={item.weight}
-                          aria-label={fill(t.weightLabel, { name: label })}
-                          onInput={(event) => {
-                            const weight = Math.min(Math.trunc(Number(event.currentTarget.value)), MAX_WEIGHT);
-                            // Mientras se escribe puede quedar vacío o a medias: vale el peso anterior
-                            if (weight >= 1 && weight !== item.weight) changeItem(item.id, { weight });
-                          }}
-                          onBlur={(event) => (event.currentTarget.value = String(item.weight))}
-                        />
-                      )}
-                      <button type="button" aria-label={fill(t.remove, { name: label })} onClick={() => remove(i)}>
-                        <svg viewBox="0 0 20 20" aria-hidden="true">
-                          <path d="M4 4L16 16M16 4L4 16" />
-                        </svg>
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
-            </>
-          )}
-
-          <div class="actions">
-            {items.length === 0 && !notice?.undo && (
-              <button
-                type="button"
-                class="btn btn-line btn-small"
-                onClick={() => {
-                  addNames(EXAMPLE);
-                  addInput.current?.focus();
-                }}
-              >
-                {t.example}
-              </button>
-            )}
-            {hasProgress(state) && (
-              <button
-                type="button"
-                class="btn btn-line btn-small"
-                onClick={() => {
-                  startOver();
-                  focusUndo();
-                }}
-              >
-                {t.restart}
-              </button>
-            )}
-            {items.length > 0 && (
-              <button
-                type="button"
-                class="btn btn-line btn-small"
-                onClick={() => change({ items: shuffle(items) }, t.shuffled)}
-              >
-                {t.shuffle}
-              </button>
-            )}
-            {named.length > 0 && (
-              <button
-                type="button"
-                class="btn btn-line btn-small"
-                onClick={() =>
-                  copy(location.origin + location.pathname + LINK_PREFIX + encodeLink(state), t.linkCopied, "names")
-                }
-              >
-                {t.share}
-              </button>
-            )}
-            <button
-              type="button"
-              class="btn btn-line btn-small"
-              aria-describedby="importar-ayuda"
-              onClick={() => fileInput.current?.click()}
-            >
-              {t.importFile}
-            </button>
-            {items.length > 0 && (
-              <button
-                type="button"
-                class="btn btn-line btn-small"
-                onClick={() => {
-                  change({ items: [] }, t.cleared, { undo: state });
-                  focusUndo();
-                }}
-              >
-                {t.clear}
-              </button>
-            )}
-          </div>
-          <p id="importar-ayuda">{t.importHint}</p>
-          <input
-            type="file"
-            hidden
-            ref={fileInput}
-            accept=".txt,.csv,text/plain,text/csv"
-            onChange={(event) => {
-              const input = event.currentTarget;
-              const file = input.files?.[0];
-              if (file) void importFile(file);
-              // Permite elegir el mismo archivo otra vez
-              input.value = "";
-            }}
-          />
-        </fieldset>
-      </section>
-
+      {/* Fuera de la herramienta, para que la cancha fija no lo tape */}
       {(history.length > 0 || notice?.place === "history") && (
         <section class="history floor-yellow" aria-labelledby="historial-titulo">
           <h2 id="historial-titulo">{t.history}</h2>
@@ -723,6 +726,6 @@ export default function WheelTool({ t, brackets }: Props) {
           )}
         </section>
       )}
-    </div>
+    </>
   );
 }

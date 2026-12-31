@@ -133,16 +133,4 @@
       font-variant-numeric: tabular-nums;
     }
   }
-
-  @media (width >= 64rem) {
-    .wheel-tool {
-      grid-template-rows: auto 1fr auto;
-    }
-    .wheel-tool > :is(.stage, .names) {
-      grid-row: 2;
-    }
-    .history {
-      grid-area: 3 / 1 / auto / -1;
-    }
-  }
 }

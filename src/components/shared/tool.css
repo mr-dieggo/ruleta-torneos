@@ -12,7 +12,7 @@
   }
 
   /* Vacío no ocupa lugar, pero sigue ahí para que se anuncie lo que aparezca */
-  .tool .notice:empty {
+  .notice:empty {
     position: absolute;
   }
 
@@ -245,7 +245,7 @@
     gap: 0.75rem;
     margin-block: 0.35rem 0.5rem;
   }
-  .tool .notice {
+  .notice {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -264,7 +264,7 @@
     margin-top: 0.75rem;
     font-weight: 700;
   }
-  .tool .actions {
+  :is(.tool, .history) .actions {
     display: flex;
     flex-wrap: wrap;
     gap: 0.75rem;
@@ -280,7 +280,8 @@
     }
   }
   @media (width >= 64rem) and (height >= 42rem) {
-    /* Con muchos nombres se desplaza la lista y la cancha queda a la vista */
+    /* Con muchos nombres se desplaza la lista y la cancha queda a la vista. Lo que va debajo tiene que
+       estar fuera de `.tool`: la cancha se queda fija hasta el final de ese bloque */
     .stage {
       position: sticky;
       top: 0;
