@@ -1,5 +1,5 @@
 ---
-import { anchors, ready, toolHref, type Lang } from "../i18n/routes";
+import { anchors, routes, type Lang } from "../i18n/routes";
 import { ui } from "../i18n/ui";
 import Layout from "../layouts/Layout.astro";
 import BracketDrawing from "./BracketDrawing.astro";
@@ -45,13 +45,10 @@ const rounds = [
     <div class="words">
       <h1>{t.home.heading.map((line) => <span>{line} </span>)}</h1>
       <div class="area">
-        <div>
-          <p>{t.home.lead}</p>
-          {!ready.brackets && <p class="status">{t.home.status}</p>}
-        </div>
+        <p>{t.home.lead}</p>
         <div class="actions">
-          <a class="btn btn-fill" href={toolHref("wheel", lang)}>{ready.wheel ? wheel.open : wheel.see}</a>
-          <a class="btn btn-line" href={toolHref("brackets", lang)}>{ready.brackets ? brackets.open : brackets.see}</a>
+          <a class="btn btn-fill" href={routes.wheel[lang]}>{wheel.open}</a>
+          <a class="btn btn-line" href={routes.brackets[lang]}>{brackets.open}</a>
         </div>
       </div>
     </div>
@@ -115,11 +112,6 @@ const rounds = [
     max-width: 22em;
     font-size: 1.375rem;
     line-height: 1.35;
-  }
-  .area .status {
-    text-wrap: balance;
-    margin-top: 0.6rem;
-    font-weight: 800;
   }
   .actions {
     display: flex;

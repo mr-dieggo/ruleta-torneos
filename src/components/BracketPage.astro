@@ -1,0 +1,26 @@
+---
+import type { Lang } from "../i18n/routes";
+import { ui } from "../i18n/ui";
+import Layout from "../layouts/Layout.astro";
+import BracketTool from "./brackets/BracketTool";
+import ToolHelp from "./ToolHelp.astro";
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const { site, bracketTool } = ui[lang];
+---
+
+<Layout lang={lang} page="brackets" title={`${bracketTool.title} · ${site}`} description={bracketTool.description}>
+  <noscript><p class="no-script">{bracketTool.noScript}</p></noscript>
+  {/* Con un torneo guardado, la herramienta espera oculta hasta leerlo: así la página no salta */}
+  <script is:inline>
+    try {
+      if (localStorage.getItem("bracket")) document.documentElement.dataset.saved = "";
+    } catch {}
+  </script>
+  <BracketTool client:load t={bracketTool} />
+  <ToolHelp lang={lang} tool="brackets" />
+</Layout>

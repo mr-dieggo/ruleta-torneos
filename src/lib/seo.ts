@@ -1,10 +1,8 @@
-import { langs, ready, routes, type Lang, type Page } from "../i18n/routes";
+import { langs, routes, type Lang, type Page } from "../i18n/routes";
 import { ui } from "../i18n/ui";
 
-/** Páginas que existen y pueden salir en buscadores. */
-export function publicPages(isReady = ready): Page[] {
-  return (Object.keys(routes) as Page[]).filter((page) => page === "home" || isReady[page]);
-}
+/** Páginas que pueden salir en buscadores. */
+export const pages = Object.keys(routes) as Page[];
 
 export function pageUrl(page: Page, lang: Lang, site: URL): string {
   return new URL(routes[page][lang], site).href;
@@ -18,7 +16,7 @@ export function alternates(page: Page, site: URL): { hreflang: string; href: str
   ];
 }
 
-export function sitemapXml(site: URL, pages = publicPages()): string {
+export function sitemapXml(site: URL): string {
   const urls = pages.flatMap((page) =>
     langs.map((lang) => {
       const links = alternates(page, site).map(
@@ -43,16 +41,14 @@ Sitemap: ${new URL("/sitemap.xml", site).href}
 }
 
 /** Resumen del sitio para asistentes (https://llmstxt.org), en los dos idiomas. */
-export function llmsTxt(site: URL, pages = publicPages()): string {
+export function llmsTxt(site: URL): string {
   const sections = langs.map((lang) => {
     const t = ui[lang];
     const links = pages.map((page) => {
       const { name, description } = pageText(page, lang);
       return `- [${name}](${pageUrl(page, lang, site)}): ${description}`;
     });
-    // El aviso de lo que falta, solo mientras falte
-    const status = pages.includes("brackets") ? [] : [t.home.status];
-    return [`## ${t.site} (${lang})`, "", ...status, t.privacy, "", ...links].join("\n");
+    return [`## ${t.site} (${lang})`, "", t.privacy, "", ...links].join("\n");
   });
   return `# ${ui.es.site} / ${ui.en.site}
 
@@ -92,6 +88,6 @@ export function toScriptJson(data: object): string {
 function pageText(page: Page, lang: Lang): { name: string; description: string } {
   const t = ui[lang];
   if (page === "home") return { name: t.site, description: t.home.description };
-  if (page === "wheel") return { name: t.wheelTool.title, description: t.wheelTool.description };
-  return { name: t.tools[page].name, description: t.tools[page].lead };
+  const { title, description } = page === "wheel" ? t.wheelTool : t.bracketTool;
+  return { name: title, description };
 }

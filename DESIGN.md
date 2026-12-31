@@ -279,8 +279,22 @@ Una `dl` con líneas de 3px en `--mark` entre filas: nombre en letra condensada 
 - **Sonido:** apagado por defecto. Un golpe por cada línea que pasa por la flecha y dos notas al final.
 - **Giro:** 4,5s y se frena de a poco. Con `prefers-reduced-motion` el resultado sale sin girar.
 
-### Ayuda de la ruleta
-Pasos y preguntas frecuentes, debajo de la herramienta. Desde 64rem, dos columnas (`2fr 3fr`). Cada punto lleva una línea de 3px en `--mark`, el nombre en la letra condensada (800, 1,75rem) y el texto en Body. Los pasos llevan su número en amarillo (900, 3,5rem). Todo queda a la vista, sin acordeones.
+### Herramienta de los torneos
+
+`src/components/brackets/` es el generador de torneos. La cancha (`.floor-teal`) lleva la llave y los participantes van en un piso amarillo.
+
+- **Antes de empezar:** participantes a la derecha y vista previa de la llave a la izquierda, desde 64rem. En pantallas más chicas no hay vista previa. Si los cruces se sortean, la vista previa muestra «Por sortear».
+- **Al jugar:** la llave usa todo el ancho y los participantes quedan debajo, solo para corregir nombres.
+- **Partido:** dos filas con borde de 3px en blanco de línea sobre `--color-wheel`. La fila de quien ganó va en amarillo, con texto tinta y peso 900; la otra, en 600. Los nombres largos se cortan con puntos suspensivos.
+- **Líneas:** 3px en blanco de línea, desde cada partido hasta el que juega su ganador. El partido por el tercer lugar va bajo la final y sin líneas.
+- **Bajo 48rem:** una ronda a la vez, con flechas de 3rem a los lados de su nombre.
+- **Anotar un resultado:** ventana amarilla con una fila por participante. El marcador es opcional y el más alto marca a quien ganó, aunque se puede cambiar.
+- **Corregir:** si hay resultados que dependen del partido, la ventana dice cuántos se borran y el botón también lo dice. Después se puede deshacer.
+- **Ganador:** su nombre sobre la llave, igual que el resultado de la ruleta.
+- **Torneo guardado:** la herramienta espera oculta hasta leerlo, para que la página no salte.
+
+### Ayuda de las herramientas
+Pasos y preguntas frecuentes, debajo de cada herramienta. Desde 64rem, dos columnas (`2fr 3fr`). Cada punto lleva una línea de 3px en `--mark`, el nombre en la letra condensada (800, 1,75rem) y el texto en Body. Los pasos llevan su número en amarillo (900, 3,5rem). Todo queda a la vista, sin acordeones.
 
 ### Campos y estados
 
@@ -289,7 +303,7 @@ Pasos y preguntas frecuentes, debajo de la herramienta. Desde 64rem, dos columna
 - **Modos:** una tira con borde de 3px partida en tres; el elegido va relleno con `--fg` y debajo se explica qué hace.
 - **Botón chico (`.btn-small`):** 3rem de alto y 1,5rem de letra, para acciones dentro de una herramienta.
 - **No disponible:** opacidad 0,55. Se usa `aria-disabled` cuando el botón debe conservar el foco, y al lado se dice qué falta.
-- **Borrar todo, volver a empezar y borrar historial:** no piden confirmación; ofrecen «Deshacer».
+- **Borrar todo, volver a empezar, borrar historial, borrar resultados y cambiar participantes:** no piden confirmación; ofrecen «Deshacer».
 
 ### Llave dibujada
 

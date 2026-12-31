@@ -1,0 +1,520 @@
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
+import type { BracketText } from "../../i18n/ui";
+import {
+  bracketSize,
+  createDraw,
+  dependents,
+  entrants,
+  isBye,
+  MAX_PLAYERS,
+  MIN_PLAYERS,
+  MIN_THIRD,
+  PAIRINGS,
+  pending,
+  podium,
+  readTournament,
+  rounds,
+  serializeTournament,
+  setResult,
+  thirdMatch,
+  type Draw,
+  type Result,
+  type Tournament,
+} from "../../lib/bracket";
+import { cleanName } from "../../lib/names";
+import AddNames from "../shared/AddNames";
+import BigName from "../shared/BigName";
+import { EXAMPLE, fill, limitedValue, newId, readSaved } from "../shared/helpers";
+import "../shared/tool.css";
+import Bracket, { roundName } from "./Bracket";
+import ResultDialog from "./ResultDialog";
+import "./bracket-tool.css";
+
+const STORAGE_KEY = "bracket";
+
+interface Player {
+  id: number;
+  name: string;
+}
+type State = Tournament<Player>;
+
+interface Notice {
+  /** Cambia con cada aviso, para que se anuncie aunque el texto se repita. */
+  id: number;
+  text: string;
+  /** Lo que había antes, para deshacer. */
+  undo?: State;
+}
+
+const EMPTY: State = { players: [], pairing: "random", third: false, draw: null };
+
+const withIds = (names: string[]): Player[] => names.map((name) => ({ id: newId(), name }));
+const isNamed = ({ name }: Player) => cleanName(name) !== "";
+
+function isDamaged(): boolean {
+  const saved = readSaved(STORAGE_KEY);
+  return saved !== null && readTournament(saved) === null;
+}
+
+/** La primera ronda en la que falta algún resultado o, si ya se jugó todo, la final. */
+function currentRound(draw: Draw): number {
+  const list = rounds(draw);
+  const open = list.findIndex((matches) => matches.some((match) => !draw.results[match] && !isBye(draw, match)));
+  return open < 0 ? list.length - 1 : open;
+}
+
+export default function BracketTool({ t }: { t: BracketText }) {
+  const [state, setState] = useState<State>(EMPTY);
+  const [notice, setNoticeState] = useState<Notice | null>(null);
+  /** Partido que se está anotando. */
+  const [editing, setEditing] = useState<number | null>(null);
+  /** Ronda a la vista en pantallas chicas. */
+  const [round, setRound] = useState(0);
+  const [canSave, setCanSave] = useState(true);
+
+  const result = useRef<HTMLParagraphElement>(null);
+  const bracket = useRef<HTMLDivElement>(null);
+  const addInput = useRef<HTMLInputElement>(null);
+  const undoButton = useRef<HTMLButtonElement>(null);
+  const list = useRef<HTMLUListElement>(null);
+  /** Nombre que se está corrigiendo, como estaba antes. */
+  const before = useRef("");
+  /** El estado más reciente, también para lo que se registró en un dibujo anterior. */
+  const latest = useRef(state);
+  /** Lo último que esta pestaña leyó o guardó. Si lo guardado es distinto, lo cambió otra. */
+  const known = useRef<string | null>(null);
+
+  const { players, pairing, third, draw } = state;
+  const named = players.filter(isNamed);
+  const names = (draw ? players : named).map((player) => cleanName(player.name));
+  const ready = named.length >= MIN_PLAYERS;
+  const [first, second, thirdPlace] = draw ? podium(draw) : [null, null, null];
+
+  /** La llave antes de empezar. Si se sortea, solo muestra su forma. */
+  const secret = !ready || pairing === "random";
+  const preview = useMemo(
+    () => (draw ? null : createDraw(ready ? named.length : MIN_THIRD, secret ? "list" : pairing, third)),
+    [draw, named.length, pairing, third],
+  );
+
+  function setNotice(text: string | null, undo?: State) {
+    setNoticeState(text === null ? null : { id: newId(), text, undo });
+  }
+
+  function put(next: State) {
+    latest.current = next;
+    setState(next);
+  }
+
+  function load(message: string | null = null) {
+    let saved: string | null;
+    try {
+      saved = localStorage.getItem(STORAGE_KEY);
+    } catch {
+      // Sin acceso a lo guardado, sigue el torneo que está a la vista
+      setCanSave(false);
+      return;
+    }
+    known.current = saved;
+    // Al cerrarla así, el navegador devuelve el foco al partido
+    document.querySelector<HTMLDialogElement>("dialog[open]")?.close();
+    setEditing(null);
+    const read = saved === null ? null : readTournament(saved);
+    // Un torneo dañado no se toca hasta que la persona escriba uno nuevo
+    if (saved !== null && !read) return setNotice(t.damaged);
+    put(read ? { ...read, players: withIds(read.players) } : EMPTY);
+    if (read?.draw) setRound(currentRound(read.draw));
+    setNotice(message);
+  }
+
+  // Antes de que se vea, para que la página no salte
+  useLayoutEffect(() => load(), []);
+
+  useEffect(() => {
+    const onStorage = (event: StorageEvent) => {
+      if (event.key !== STORAGE_KEY && event.key !== null) return;
+      // Lo que se estaba anotando ya no vale: se avisa por qué se cerró
+      load(document.querySelector("dialog[open]") ? t.changedElsewhere : null);
+    };
+    addEventListener("storage", onStorage);
+    return () => removeEventListener("storage", onStorage);
+  }, []);
+
+  /** Un torneo dañado solo se reemplaza por otro con participantes. Devuelve `false` si se conservó. */
+  function save(next: State): boolean {
+    if (!next.players.some(isNamed) && isDamaged()) return false;
+    try {
+      const text = serializeTournament({ ...next, players: next.players.map((player) => player.name) });
+      localStorage.setItem(STORAGE_KEY, text);
+      known.current = text;
+      setCanSave(true);
+    } catch {
+      setCanSave(false);
+    }
+    return true;
+  }
+
+  /** Cambia y guarda. Devuelve `false` si otra pestaña cambió el torneo antes: se muestra ese. */
+  function change(next: Partial<State>, message: string | null = null, undo?: State): boolean {
+    // El aviso de otra pestaña puede no llegar, por ejemplo si esta estaba suspendida
+    if (readSaved(STORAGE_KEY) !== known.current) {
+      load(t.changedElsewhere);
+      return false;
+    }
+    const full = { ...latest.current, ...next };
+    put(full);
+    setNotice(save(full) ? message : t.damaged, undo);
+    return true;
+  }
+
+  function addPlayers(added: string[]): boolean {
+    if (added.length === 0) return true;
+    // Las filas que quedaron en blanco no ocupan lugar
+    const kept = latest.current.players.filter(isNamed);
+    const room = MAX_PLAYERS - kept.length;
+    const left = added.length - room;
+    const text = left > 0 ? fill(t.full, { max: MAX_PLAYERS, count: left }) : null;
+    if (room <= 0) {
+      setNotice(text);
+      return false;
+    }
+    return change({ players: [...kept, ...withIds(added.slice(0, room))] }, text);
+  }
+
+  /** Cambia cómo se arma la llave. Si había algo que deshacer, se conserva. */
+  function changeSetting(next: Partial<Pick<State, "pairing" | "third">>) {
+    change(next, notice?.undo ? notice.text : null, notice?.undo);
+  }
+
+  function rename(id: number, name: string) {
+    // Con la llave armada, un nombre vacío no se guarda: al salir del campo vuelve el anterior
+    if (draw && !cleanName(name)) return;
+    change({ players: players.map((player) => (player.id === id ? { ...player, name } : player)) });
+  }
+
+  /** Mueve el foco a un botón de una fila, cuando la lista ya cambió. */
+  function focusRow(index: number, selector: string) {
+    requestAnimationFrame(() => {
+      const rows = list.current?.children;
+      const row = rows?.[Math.min(index, rows.length - 1)];
+      const button = row?.querySelector<HTMLElement>(`${selector}:enabled`) ?? row?.querySelector<HTMLElement>("button:enabled");
+      (button ?? addInput.current)?.focus();
+    });
+  }
+
+  function move(index: number, by: -1 | 1) {
+    const next = [...players];
+    [next[index], next[index + by]] = [next[index + by]!, next[index]!];
+    if (change({ players: next })) focusRow(index + by, by < 0 ? ".up" : ".down");
+  }
+
+  function start() {
+    if (!ready) return;
+    const next = createDraw(named.length, pairing, third);
+    if (!change({ players: named, draw: next })) return;
+    setRound(currentRound(next));
+    requestAnimationFrame(() => bracket.current?.focus());
+  }
+
+  /** Para las acciones que se pueden deshacer: su botón desaparece y el foco no se pierde. */
+  function changeWithUndo(next: Partial<State>, message: string): boolean {
+    const changed = change(next, message, state);
+    if (changed) requestAnimationFrame(() => undoButton.current?.focus());
+    return changed;
+  }
+
+  function record(match: number, value: Result | null) {
+    if (!draw) return;
+    const cleared = value?.winner === draw.results[match]?.winner ? 0 : dependents(draw, match).length;
+    const next = setResult(draw, match, value);
+    const saved = change({ draw: next }, cleared > 0 ? fill(t.resultsCleared, { count: cleared }) : null, cleared > 0 ? state : undefined);
+    if (saved && podium(next)[0] !== null && podium(next)[0] !== first) {
+      requestAnimationFrame(() => result.current?.scrollIntoView({ block: "center" }));
+    }
+  }
+
+  function resultText() {
+    if (first !== null) return [`${t.champion} `, <BigName name={names[first]!} />];
+    if (draw) return fill(t.left, { count: pending(draw) });
+    if (!ready) return t.needTwo;
+    return fill(t.ready, { count: named.length - 1 + (third && named.length >= MIN_THIRD ? 1 : 0) });
+  }
+
+  function detailText(): string {
+    if (!draw) {
+      const byes = ready ? bracketSize(named.length) - named.length : 0;
+      return byes > 0 ? fill(t.byes, { count: byes }) : "";
+    }
+    if (second === null) return t.hint;
+    const places = [fill(t.second, { name: names[second]! })];
+    if (thirdPlace !== null) places.push(fill(t.thirdPlace, { name: names[thirdPlace]! }));
+    else if (thirdMatch(draw) !== null) places.push(fill(t.left, { count: pending(draw) }));
+    return places.join(" ");
+  }
+
+  function matchTitle(match: number): string {
+    const all = rounds(draw!);
+    const r = all.findIndex((matches) => matches.includes(match));
+    if (r < 0) return t.third;
+    const name = roundName(t, r, all.length);
+    const number = all[r]!.filter((id) => !isBye(draw!, id)).indexOf(match) + 1;
+    return r === all.length - 1 ? name : `${name}. ${fill(t.match, { n: number })}`;
+  }
+
+  const total = draw ? rounds(draw).length : 0;
+  const pair = draw && editing !== null ? entrants(draw, editing) : null;
+
+  const noticeBox = (
+    <div class="notice" role="status">
+      {notice && (
+        <>
+          <p key={notice.id}>{notice.text}</p>
+          {notice.undo && (
+            <button
+              type="button"
+              class="btn btn-line btn-small"
+              ref={undoButton}
+              onClick={() => {
+                const back = notice.undo!;
+                if (!change(back)) return;
+                if (back.draw) setRound(currentRound(back.draw));
+                requestAnimationFrame(() => (back.draw ? bracket : addInput).current?.focus());
+              }}
+            >
+              {t.undo}
+            </button>
+          )}
+        </>
+      )}
+    </div>
+  );
+
+  return (
+    <div class={draw ? "tool bracket-tool playing" : "tool bracket-tool"}>
+      <div class="stage floor-teal">
+        <div class="stage-top">
+          <h1>{t.heading}</h1>
+        </div>
+        <p class="result" role="status" ref={result}>
+          {resultText()}
+        </p>
+        <p class="detail">{detailText()}</p>
+        {draw ? (
+          <>
+            {noticeBox}
+            <div class="round-nav">
+              {([-1, 1] as const).map((by) => {
+                const end = round + by < 0 || round + by >= total;
+                return (
+                  <button
+                    key={by}
+                    type="button"
+                    aria-label={by < 0 ? t.previous : t.next}
+                    aria-disabled={end}
+                    onClick={() => !end && setRound(round + by)}
+                  >
+                    <svg viewBox="0 0 20 20" aria-hidden="true">
+                      <path d={by < 0 ? "M13 3L6 10L13 17" : "M7 3L14 10L7 17"} />
+                    </svg>
+                  </button>
+                );
+              })}
+              <p role="status">{roundName(t, round, total)}</p>
+            </div>
+          </>
+        ) : (
+          <button type="button" class="btn btn-fill start" aria-disabled={!ready} onClick={start}>
+            {t.start}
+          </button>
+        )}
+        <div class="bracket" ref={bracket} role="region" aria-label={draw ? t.bracket : t.preview} tabIndex={0}>
+          {draw ? (
+            <Bracket t={t} draw={draw} names={names} round={round} onOpen={setEditing} />
+          ) : (
+            <div aria-hidden={secret}>
+              <Bracket t={t} draw={preview!} names={secret ? preview!.slots.map(() => t.drawn) : names} />
+            </div>
+          )}
+        </div>
+      </div>
+
+      <section class="names floor-yellow" aria-labelledby="participantes-titulo">
+        <div class="names-top">
+          <h2 id="participantes-titulo">{t.players}</h2>
+          <p>{fill(t.count, { count: named.length, max: MAX_PLAYERS })}</p>
+        </div>
+        <div role="status">{!canSave && <p class="warning">{t.unsaved}</p>}</div>
+
+        {!draw && (
+          <fieldset>
+            <legend class="sr-only">{t.players}</legend>
+            <fieldset class="modes" aria-describedby="cruces-ayuda">
+              <legend>{t.pairing}</legend>
+              <div>
+                {PAIRINGS.map((value) => (
+                  <label key={value}>
+                    <input
+                      type="radio"
+                      class="sr-only"
+                      name="cruces"
+                      checked={pairing === value}
+                      onChange={() => changeSetting({ pairing: value })}
+                    />
+                    <span>{t.pairings[value].name}</span>
+                  </label>
+                ))}
+              </div>
+              <p id="cruces-ayuda">{t.pairings[pairing].text}</p>
+            </fieldset>
+            <AddNames t={t} input={addInput} onAdd={addPlayers} onTooLong={() => setNotice(t.tooLong)} />
+            {noticeBox}
+            {named.length >= MIN_THIRD && (
+              <div class="check">
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={third}
+                    onChange={(event) => changeSetting({ third: event.currentTarget.checked })}
+                  />
+                  {t.useThird}
+                </label>
+              </div>
+            )}
+          </fieldset>
+        )}
+
+        {draw && <p class="fix">{t.fixNames}</p>}
+        {players.length > 0 && (
+          <ul ref={list}>
+            {players.map((player, i) => {
+              const label = cleanName(player.name) || i + 1;
+              return (
+                <li key={player.id}>
+                  {!draw && pairing !== "random" && <b aria-hidden="true">{i + 1}</b>}
+                  <input
+                    class="field"
+                    value={player.name}
+                    autocomplete="off"
+                    aria-label={fill(t.nameLabel, { n: i + 1 })}
+                    onInput={(event) => rename(player.id, limitedValue(event))}
+                    onFocus={() => (before.current = player.name)}
+                    onBlur={(event) => {
+                      if (!draw || cleanName(event.currentTarget.value)) return;
+                      event.currentTarget.value = before.current;
+                      rename(player.id, before.current);
+                    }}
+                  />
+                  {!draw && pairing !== "random" && (
+                    <>
+                      <button
+                        type="button"
+                        class="up"
+                        disabled={i === 0}
+                        aria-label={fill(t.up, { name: label })}
+                        onClick={() => move(i, -1)}
+                      >
+                        <svg viewBox="0 0 20 20" aria-hidden="true">
+                          <path d="M3 13L10 6L17 13" />
+                        </svg>
+                      </button>
+                      <button
+                        type="button"
+                        class="down"
+                        disabled={i === players.length - 1}
+                        aria-label={fill(t.down, { name: label })}
+                        onClick={() => move(i, 1)}
+                      >
+                        <svg viewBox="0 0 20 20" aria-hidden="true">
+                          <path d="M3 7L10 14L17 7" />
+                        </svg>
+                      </button>
+                    </>
+                  )}
+                  {!draw && (
+                    <button
+                      type="button"
+                      class="remove"
+                      aria-label={fill(t.remove, { name: label })}
+                      onClick={() => {
+                        if (change({ players: players.filter(({ id }) => id !== player.id) })) focusRow(i, ".remove");
+                      }}
+                    >
+                      <svg viewBox="0 0 20 20" aria-hidden="true">
+                        <path d="M4 4L16 16M16 4L4 16" />
+                      </svg>
+                    </button>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+
+        <div class="actions">
+          {draw ? (
+            <>
+              <button
+                type="button"
+                class="btn btn-line btn-small"
+                aria-describedby="cambiar-ayuda"
+                onClick={() => changeWithUndo({ draw: null }, t.drawCleared)}
+              >
+                {t.edit}
+              </button>
+              {draw.results.some(Boolean) && (
+                <button
+                  type="button"
+                  class="btn btn-line btn-small"
+                  onClick={() => {
+                    const empty = { ...draw, results: draw.results.map(() => null) };
+                    if (changeWithUndo({ draw: empty }, t.allCleared)) setRound(currentRound(empty));
+                  }}
+                >
+                  {t.restart}
+                </button>
+              )}
+            </>
+          ) : (
+            <>
+              {players.length === 0 && !notice?.undo && (
+                <button
+                  type="button"
+                  class="btn btn-line btn-small"
+                  onClick={() => {
+                    addPlayers(EXAMPLE);
+                    addInput.current?.focus();
+                  }}
+                >
+                  {t.example}
+                </button>
+              )}
+              {players.length > 0 && (
+                <button
+                  type="button"
+                  class="btn btn-line btn-small"
+                  onClick={() => changeWithUndo({ players: [] }, t.cleared)}
+                >
+                  {t.clear}
+                </button>
+              )}
+            </>
+          )}
+        </div>
+        {draw && <p id="cambiar-ayuda">{t.editHint}</p>}
+      </section>
+
+      {draw && editing !== null && pair && pair[0] !== null && pair[1] !== null && (
+        <ResultDialog
+          key={editing}
+          t={t}
+          title={matchTitle(editing)}
+          names={[names[pair[0]]!, names[pair[1]]!]}
+          result={draw.results[editing] ?? null}
+          dependents={dependents(draw, editing).length}
+          onSave={(value) => record(editing, value)}
+          onClose={() => setEditing(null)}
+        />
+      )}
+    </div>
+  );
+}

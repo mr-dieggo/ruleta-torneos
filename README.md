@@ -4,9 +4,9 @@ Ruleta para sorteos y generador de torneos, en español e inglés. Sin cuentas n
 
 **[play.mrdieggo.dev](https://play.mrdieggo.dev)**
 
-> **English:** a prize wheel and a tournament bracket generator, in Spanish and English. No accounts and no server: everything stays in your browser. The wheel is ready; the brackets are under construction.
+> **English:** a prize wheel and a tournament bracket generator, in Spanish and English. No accounts and no server: everything stays in your browser. The wheel is ready; the brackets have single elimination, with double elimination and league to come.
 
-**Estado:** la ruleta está lista y los torneos están en construcción. El avance está en los [issues](https://github.com/mr-dieggo/ruleta-torneos/issues) y los [milestones](https://github.com/mr-dieggo/ruleta-torneos/milestones).
+**Estado:** la ruleta está lista y los torneos ya tienen eliminación simple. Faltan la doble eliminación y la liga. El avance está en los [issues](https://github.com/mr-dieggo/ruleta-torneos/issues) y los [milestones](https://github.com/mr-dieggo/ruleta-torneos/milestones).
 
 ## Qué tendrá la primera versión
 
