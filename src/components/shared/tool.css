@@ -1,0 +1,268 @@
+/* Lo que comparten la ruleta y los torneos */
+@layer components {
+  .no-script {
+    padding: 1.5rem var(--gutter);
+    background: var(--color-yellow);
+    color: var(--color-ink);
+    font-weight: 700;
+  }
+  .tool {
+    display: grid;
+    min-height: 100%;
+  }
+
+  /* Vacío no ocupa lugar, pero sigue ahí para que se anuncie lo que aparezca */
+  .tool .notice:empty {
+    position: absolute;
+  }
+
+  /* La cancha: título, resultado y lo que se juega */
+  .stage {
+    /* Alto del nombre que salió */
+    --name: 4rem;
+    display: grid;
+    align-content: start;
+    justify-items: center;
+    gap: 1rem;
+    padding: 1.5rem var(--gutter) 1rem;
+
+    h1 {
+      font-size: 2.75rem;
+    }
+    button.site-link {
+      cursor: pointer;
+    }
+  }
+  .stage-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.25rem 1.5rem;
+    width: 100%;
+
+    div {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0 1.5rem;
+    }
+    /* Siempre bajo el título: si dependiera del ancho del texto, saltaría al llegar la tipografía */
+    @media (width < 30rem) {
+      div {
+        width: 100%;
+      }
+    }
+  }
+  /* Alto fijo: la ruleta no se mueve al salir el resultado, por largo que sea el nombre */
+  .result {
+    container-type: inline-size;
+    display: grid;
+    align-content: center;
+    width: 100%;
+    height: calc(var(--name) + 2.25rem);
+    font-size: 1.375rem;
+    line-height: 1.2;
+    text-align: center;
+
+    strong {
+      color: var(--color-yellow);
+      font-family: var(--font-display);
+      /* En una línea si cabe; si no, lo más grande que quepa en tres, cuatro o cinco */
+      --line: calc(90cqw / var(--width));
+      font-size: clamp(
+        max(min(1.4rem, 3 * var(--line)), min(1.1rem, 4 * var(--line)), min(0.9rem, 5 * var(--line))),
+        calc(95cqw / var(--width)),
+        var(--name)
+      );
+      font-weight: 900;
+      line-height: 1;
+      overflow-wrap: anywhere;
+    }
+    /* La letra puede bajar de 18,66px, y ahí el amarillo no tiene contraste suficiente */
+    .long {
+      color: inherit;
+      word-break: break-all;
+    }
+  }
+
+  /* El área pintada: la lista de nombres */
+  .names {
+    padding: 1.5rem var(--gutter) 2.5rem;
+    border-top: var(--stroke) solid var(--color-line);
+
+    h2 {
+      font-size: 2.75rem;
+    }
+    fieldset {
+      display: grid;
+      justify-items: start;
+      gap: 1rem;
+      min-width: 0;
+      margin-top: 1rem;
+    }
+    form {
+      width: 100%;
+    }
+    label,
+    legend {
+      font-weight: 700;
+    }
+    .field {
+      width: 100%;
+      min-width: 0;
+      min-height: 3rem;
+      padding: 0.4rem 0.9rem;
+      border: 3px solid var(--mark);
+      border-radius: 0;
+      font-weight: 600;
+    }
+    :disabled {
+      cursor: not-allowed;
+    }
+    ul {
+      width: 100%;
+      border-top: 3px solid var(--mark);
+    }
+    li {
+      display: flex;
+      border-bottom: 3px solid var(--mark);
+    }
+    li .field {
+      border: 0;
+    }
+    li .field:enabled:hover {
+      box-shadow: inset 0 -3px var(--fg);
+    }
+    li button {
+      display: grid;
+      flex: none;
+      place-items: center;
+      width: 3rem;
+      min-height: 3rem;
+      cursor: pointer;
+    }
+    li button:hover {
+      background: var(--fg);
+      color: var(--bg);
+    }
+    li svg {
+      width: 1.1rem;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 3;
+    }
+    li :focus-visible {
+      outline-offset: -3px;
+    }
+  }
+  /* Una sola tira partida en tres: el modo elegido va relleno */
+  .names .modes {
+    width: 100%;
+    margin-top: 0;
+    gap: 0.5rem;
+
+    > div {
+      display: flex;
+      width: 100%;
+      margin-top: 0.35rem;
+      border: 3px solid var(--mark);
+    }
+    label {
+      flex: auto;
+      position: relative;
+    }
+    label + label {
+      border-left: 3px solid var(--mark);
+    }
+    span {
+      display: grid;
+      place-items: center;
+      min-height: 3rem;
+      padding: 0.2rem 0.25rem 0.3rem;
+      font-family: var(--font-display);
+      font-size: 1.5rem;
+      font-weight: 800;
+      line-height: 1;
+      cursor: pointer;
+    }
+    :checked + span {
+      background: var(--fg);
+      color: var(--bg);
+    }
+    :focus-visible + span {
+      outline: 3px solid var(--fg);
+      outline-offset: 4px;
+    }
+    :disabled + span {
+      cursor: not-allowed;
+    }
+  }
+  .names .check {
+    label {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.6rem;
+      min-height: 2rem;
+      cursor: pointer;
+    }
+    input {
+      width: 1.5rem;
+      height: 1.5rem;
+      accent-color: var(--fg);
+    }
+  }
+  .names-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0 1rem;
+  }
+  .names .add {
+    display: flex;
+    gap: 0.75rem;
+    margin-block: 0.35rem 0.5rem;
+  }
+  .tool .notice {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1rem;
+    font-weight: 700;
+
+    textarea {
+      width: 100%;
+      padding: 0.5rem 0.9rem;
+      border: 3px solid var(--mark);
+      font-weight: 500;
+      word-break: break-all;
+    }
+  }
+  .names .warning {
+    margin-top: 0.75rem;
+    font-weight: 700;
+  }
+  .tool .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+
+  @media (width >= 64rem) {
+    .tool {
+      grid-template-columns: 1fr 26rem;
+    }
+    .names {
+      border-top: 0;
+      border-left: var(--stroke) solid var(--color-line);
+    }
+  }
+  @media (width >= 64rem) and (height >= 42rem) {
+    /* Con muchos nombres se desplaza la lista y la cancha queda a la vista */
+    .stage {
+      position: sticky;
+      top: 0;
+      align-self: start;
+    }
+  }
+}

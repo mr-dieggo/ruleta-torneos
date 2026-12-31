@@ -1,5 +1,5 @@
 ---
-import { otherLang, routes, toolHref, type Lang, type Page } from "../i18n/routes";
+import { otherLang, routes, type Lang, type Page } from "../i18n/routes";
 import { ui } from "../i18n/ui";
 
 interface Props {
@@ -20,7 +20,7 @@ const tools = ["wheel", "brackets"] as const;
       tools.map((tool) => (
         <a
           class="site-link"
-          href={toolHref(tool, lang)}
+          href={routes[tool][lang]}
           aria-current={page === tool ? "page" : undefined}
         >
           {t.tools[tool].name}

@@ -1,8 +1,7 @@
-import type { TargetedInputEvent } from "preact";
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import type { WheelText } from "../../i18n/ui";
 import { decodeText, parseList } from "../../lib/import-list";
-import { cleanName, cut, MAX_LENGTH, MAX_NAMES, MAX_TEXT, parseNames } from "../../lib/names";
+import { cleanName, cut, MAX_NAMES, MAX_TEXT } from "../../lib/names";
 import { randomIndex, randomInt, shuffle } from "../../lib/random";
 import {
   labelSize,
@@ -33,6 +32,10 @@ import {
   type Entry,
   type WheelState,
 } from "../../lib/wheel-list";
+import AddNames from "../shared/AddNames";
+import BigName from "../shared/BigName";
+import { EXAMPLE, fill, limitedValue, newId, readSaved } from "../shared/helpers";
+import "../shared/tool.css";
 import { playSpin, stopSound } from "./sound";
 import "./wheel-tool.css";
 
@@ -48,9 +51,6 @@ const STILL_MS = 150;
 /** Tiempo para leer el resultado antes de traer la lista que cambió en otra pestaña. */
 const HOLD_MS = 5000;
 const LABEL_LETTERS = 26;
-/** Ancho en em desde el que el resultado se corta en cualquier letra para no salir de su espacio. */
-const LONG_NAME = 20;
-const EXAMPLE = ["Cata", "Benja", "Javi", "Nico", "Fran", "Seba", "Anto", "Mati"];
 
 interface Item extends Entry {
   id: number;
@@ -73,32 +73,10 @@ interface Notice {
 
 const EMPTY: State = { mode: "normal", weighted: false, items: [], history: [] };
 
-let lastId = 0;
-const withIds = (entries: Entry[]): Item[] => entries.map((entry) => ({ ...entry, id: ++lastId }));
-
-const fill = (text: string, values: Record<string, string | number>) =>
-  text.replace(/\{(\w+)\}/g, (_, key: string) => String(values[key]));
+const withIds = (entries: Entry[]): Item[] => entries.map((entry) => ({ ...entry, id: newId() }));
 
 function shorten(name: string): string {
   return Array.from(name).length > LABEL_LETTERS ? `${cut(name, LABEL_LETTERS - 1).trim()}…` : name;
-}
-
-/** Valor del campo con el largo máximo. No recorta mientras se compone una letra (acentos, japonés). */
-function limitedValue(event: TargetedInputEvent<HTMLInputElement>): string {
-  const input = event.currentTarget;
-  if (!event.isComposing) {
-    const short = cut(input.value, MAX_LENGTH);
-    if (short !== input.value) input.value = short;
-  }
-  return input.value;
-}
-
-function readSaved(key: string): string | null {
-  try {
-    return localStorage.getItem(key);
-  } catch {
-    return null;
-  }
 }
 
 function isDamaged(): boolean {
@@ -108,7 +86,6 @@ function isDamaged(): boolean {
 
 export default function WheelTool({ t }: { t: WheelText }) {
   const [state, setState] = useState<State>(EMPTY);
-  const [draft, setDraft] = useState("");
   const [turn, setTurn] = useState(0);
   const [phase, setPhase] = useState<Phase>("idle");
   const [winner, setWinner] = useState<Item | null>(null);
@@ -158,7 +135,7 @@ export default function WheelTool({ t }: { t: WheelText }) {
   const ready = playing.length >= 2;
 
   function setNotice(text: string | null, extra?: Partial<Notice>) {
-    setNoticeState(text === null ? null : { id: ++lastId, place: "names", text, ...extra });
+    setNoticeState(text === null ? null : { id: newId(), place: "names", text, ...extra });
   }
 
   function put(next: State) {
@@ -382,18 +359,12 @@ export default function WheelTool({ t }: { t: WheelText }) {
     change?.catch(() => {});
   }
 
-  const bigName = (name: string) => (
-    <strong class={labelWidth(name) > LONG_NAME ? "long" : undefined} style={{ "--width": labelWidth(name) }}>
-      {name}
-    </strong>
-  );
-
   function resultText() {
-    if (winner) return [`${t.result} `, bigName(cleanName(winner.name))];
+    if (winner) return [`${t.result} `, <BigName name={cleanName(winner.name)} />];
     if (spinning) return t.spinning;
     if (ready) return t.ready;
     if (!finished) return t.needTwo;
-    return playing[0] ? [`${t.last} `, bigName(cleanName(playing[0].name))] : t.allOut;
+    return playing[0] ? [`${t.last} `, <BigName name={cleanName(playing[0].name)} />] : t.allOut;
   }
 
   /** Lo que cambia según el modo, debajo del botón. */
@@ -433,7 +404,7 @@ export default function WheelTool({ t }: { t: WheelText }) {
   );
 
   return (
-    <div class="wheel-tool">
+    <div class="tool wheel-tool">
       <div class="offer floor-yellow" role="status">
         {offer && (
           <>
@@ -566,45 +537,13 @@ export default function WheelTool({ t }: { t: WheelText }) {
             <p id="modo-ayuda">{t.modes[mode].text}</p>
           </fieldset>
 
-          <form
-            onSubmit={(event) => {
-              event.preventDefault();
-              if (addNames(parseNames(draft))) setDraft("");
-              addInput.current?.focus();
-            }}
-          >
-            <label for="nombre-nuevo">{t.addLabel}</label>
-            <div class="add">
-              <input
-                class="field"
-                id="nombre-nuevo"
-                ref={addInput}
-                value={draft}
-                autocomplete="off"
-                enterkeyhint="enter"
-                aria-describedby="nombre-ayuda"
-                onInput={(event) => setDraft(limitedValue(event))}
-                onPaste={(event) => {
-                  const text = event.clipboardData?.getData("text") ?? "";
-                  const tooLong = text.length > MAX_TEXT;
-                  if (!tooLong && !/[\r\n]/.test(text.trim())) return;
-                  event.preventDefault();
-                  if (tooLong) setNotice(t.tooLong);
-                  else addNames(parseNames(text));
-                }}
-              />
-              <button type="submit" class="btn btn-line btn-small">
-                {t.add}
-              </button>
-            </div>
-            <p id="nombre-ayuda">{t.addHint}</p>
-          </form>
+          <AddNames t={t} input={addInput} onAdd={addNames} onTooLong={() => setNotice(t.tooLong)} />
 
           {noticeAt("names")}
 
           {items.length > 0 && (
             <>
-              <div class="weights">
+              <div class="check">
                 <label>
                   <input
                     type="checkbox"

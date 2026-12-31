@@ -1,17 +1,18 @@
+import { MAX_PLAYERS, type Pairing } from "../lib/bracket";
 import { MAX_NAMES } from "../lib/names";
 import { MAX_HISTORY, MAX_WEIGHT, type Mode } from "../lib/wheel-list";
 import type { Lang, Tool } from "./routes";
 
-type ModeText = Record<Mode, { name: string; text: string }>;
+type Choice = { name: string; text: string };
+type ModeText = Record<Mode, Choice>;
 
 interface ToolText {
   name: string;
   open: string;
-  see: string;
   /** Lo que todavía falta. Se quita cuando la herramienta está completa. */
   status?: string;
   lead: string;
-  items: { name: string; text: string }[];
+  items: Choice[];
   note: string;
   drawing: string;
 }
@@ -87,6 +88,82 @@ export interface WheelText {
   unsaved: string;
 }
 
+export interface BracketText {
+  title: string;
+  description: string;
+  noScript: string;
+  heading: string;
+  needTwo: string;
+  ready: string;
+  byes: string;
+  start: string;
+  preview: string;
+  bracket: string;
+  left: string;
+  hint: string;
+  /** Va justo antes de quien ganó el torneo. */
+  champion: string;
+  second: string;
+  third: string;
+  thirdPlace: string;
+  /** Desde la última ronda hacia atrás. Las anteriores van con número. */
+  roundNames: string[];
+  round: string;
+  match: string;
+  previous: string;
+  next: string;
+  tbd: string;
+  drawn: string;
+  bye: string;
+  won: string;
+  versus: string;
+  whoWon: string;
+  score: string;
+  scoreHint: string;
+  pickWinner: string;
+  bothScores: string;
+  willClear: string;
+  save: string;
+  saveAndClear: string;
+  clearResult: string;
+  cancel: string;
+  resultsCleared: string;
+  players: string;
+  count: string;
+  pairing: string;
+  pairings: Record<Pairing, Choice>;
+  addLabel: string;
+  addHint: string;
+  add: string;
+  example: string;
+  useThird: string;
+  nameLabel: string;
+  up: string;
+  down: string;
+  remove: string;
+  clear: string;
+  cleared: string;
+  full: string;
+  tooLong: string;
+  fixNames: string;
+  edit: string;
+  restart: string;
+  editHint: string;
+  drawCleared: string;
+  allCleared: string;
+  undo: string;
+  damaged: string;
+  changedElsewhere: string;
+  unsaved: string;
+}
+
+interface HelpText {
+  stepsTitle: string;
+  steps: Choice[];
+  questionsTitle: string;
+  questions: { question: string; answer: string }[];
+}
+
 interface Text {
   site: string;
   skip: string;
@@ -96,23 +173,18 @@ interface Text {
   switchTo: string;
   home: {
     title: string;
-    /** Para buscadores y al compartir. Solo promete lo que ya funciona. */
+    /** Para buscadores y al compartir. */
     description: string;
     /** Una entrada por línea del título. */
     heading: [string, string];
     lead: string;
-    status: string;
     drawing: string;
   };
   tools: Record<Tool, ToolText>;
   wheelTool: WheelText;
-  /** Va debajo de la ruleta. */
-  help: {
-    stepsTitle: string;
-    steps: { name: string; text: string }[];
-    questionsTitle: string;
-    questions: { question: string; answer: string }[];
-  };
+  bracketTool: BracketText;
+  /** Va debajo de cada herramienta. */
+  help: Record<Tool, HelpText>;
   /** Describe la imagen que se ve al compartir el sitio. */
   shareImage: string;
   privacy: string;
@@ -146,10 +218,9 @@ export const ui: Record<Lang, Text> = {
     home: {
       title: "Ruleta y torneos entre amigos",
       description:
-        "Una ruleta para sortear nombres entre amigos, gratis y sin cuenta. Los torneos con llaves están en construcción.",
+        "Una ruleta para sortear nombres y llaves para jugar torneos entre amigos. Gratis y sin cuenta: todo queda en tu navegador.",
       heading: ["Gira, sale uno", "y a jugar."],
       lead: "Una ruleta para sortear y llaves para jugar torneos. Sin cuenta: todo queda en tu navegador.",
-      status: "La ruleta ya funciona. Los torneos están en construcción.",
       drawing:
         "Una ruleta con ocho nombres marca a Javi, y una línea lo lleva a su partido en la llave del torneo.",
     },
@@ -157,7 +228,6 @@ export const ui: Record<Lang, Text> = {
       wheel: {
         name: "Ruleta",
         open: "Abrir ruleta",
-        see: "Ver la ruleta",
         lead: "Escribe los nombres, gira y listo. Elige qué pasa con quien sale:",
         items: Object.values(modes.es),
         note: "¿Alguien con más opciones? Dale más peso y ocupará más espacio.",
@@ -167,15 +237,14 @@ export const ui: Record<Lang, Text> = {
       brackets: {
         name: "Torneos",
         open: "Armar torneo",
-        see: "Ver los torneos",
-        status: "En construcción: todavía no se puede usar.",
+        status: "Por ahora, solo eliminación simple. Doble y liga vienen después.",
         lead: "Anota a los participantes, de 2 a 64, y marca quién gana. La llave avanza sola.",
         items: [
           { name: "Simple", text: "Quien pierde queda fuera." },
           { name: "Doble", text: "Quien pierde baja a otra llave y puede llegar a la final." },
           { name: "Liga", text: "Todos contra todos, con tabla de posiciones." },
         ],
-        note: "¿Prefieres sortear los cruces? Trae los resultados de la ruleta, en el orden en que salieron.",
+        note: "¿Quién juega contra quién? Sortea los cruces, ordénalos a mano o separa a los mejores como cabezas de serie.",
         drawing: "Ejemplo de una llave de eliminación simple. Javi le gana la final a Seba por 2 a 1.",
       },
     },
@@ -246,48 +315,155 @@ export const ui: Record<Lang, Text> = {
       historyFull: "Se guardan los últimos {max} resultados.",
       unsaved: "Tu navegador no deja guardar la lista: se perderá al cerrar esta página.",
     },
+    bracketTool: {
+      title: "Generador de llaves para torneos",
+      description:
+        "Arma una llave de eliminación simple para 2 a 64 participantes, por sorteo o con cabezas de serie, y anota quién gana. Gratis y sin cuenta.",
+      noScript: "Los torneos necesitan JavaScript. Actívalo en tu navegador para usarlos.",
+      heading: "Torneos",
+      needTwo: "Agrega al menos dos participantes para empezar.",
+      ready: "Todo listo. Partidos: {count}.",
+      byes: "Pases libres en la primera ronda: {count}.",
+      start: "Empezar",
+      preview: "Vista previa de la llave",
+      bracket: "Llave",
+      left: "Partidos por jugar: {count}.",
+      hint: "Elige un partido para anotar quién ganó.",
+      champion: "Ganó",
+      second: "Segundo lugar: {name}.",
+      third: "Tercer lugar",
+      thirdPlace: "Tercer lugar: {name}.",
+      roundNames: ["Final", "Semifinales", "Cuartos de final", "Octavos de final"],
+      round: "Ronda {n}",
+      match: "Partido {n}",
+      previous: "Ronda anterior",
+      next: "Ronda siguiente",
+      tbd: "Por definir",
+      drawn: "Por sortear",
+      bye: "Pase libre",
+      won: "ganó",
+      versus: "contra",
+      whoWon: "¿Quién ganó?",
+      score: "Marcador de {name}",
+      scoreHint: "El marcador es opcional. Si empatan, marca quién pasa.",
+      pickWinner: "Marca quién ganó.",
+      bothScores: "Escribe los dos marcadores o deja los dos vacíos.",
+      willClear: "Si cambias quién ganó o borras este resultado, también se borran los que dependen de él: {count}.",
+      save: "Guardar",
+      saveAndClear: "Guardar y borrar los que dependen ({count})",
+      clearResult: "Borrar resultado",
+      cancel: "Cancelar",
+      resultsCleared: "Resultados borrados que dependían de ese partido: {count}.",
+      players: "Participantes",
+      count: "{count} de {max}",
+      pairing: "Cómo se arman los cruces",
+      pairings: {
+        random: { name: "Al azar", text: "Los cruces se sortean al empezar." },
+        list: { name: "En orden", text: "Juegan de a dos, según el orden de la lista." },
+        seeds: { name: "Cabezas de serie", text: "Ordena la lista del mejor al peor: los mejores se cruzan lo más tarde posible." },
+      },
+      addLabel: "Agregar participante",
+      addHint: "También puedes pegar una lista, con un nombre por línea.",
+      add: "Agregar",
+      example: "Probar con un ejemplo",
+      useThird: "Jugar por el tercer lugar",
+      nameLabel: "Participante {n}",
+      up: "Subir a {name}",
+      down: "Bajar a {name}",
+      remove: "Borrar a {name}",
+      clear: "Borrar todo",
+      cleared: "Lista borrada.",
+      full: "Caben {max} participantes. No se agregaron: {count}.",
+      tooLong: "Ese texto es demasiado largo para pegarlo aquí.",
+      fixNames: "Puedes corregir un nombre sin perder resultados.",
+      edit: "Cambiar participantes",
+      restart: "Borrar resultados",
+      editHint: "Cambiar participantes deshace la llave y borra sus resultados.",
+      drawCleared: "La llave se deshizo.",
+      allCleared: "Resultados borrados.",
+      undo: "Deshacer",
+      damaged: "El torneo guardado está dañado y no se pudo leer. Sigue ahí hasta que escribas uno nuevo.",
+      changedElsewhere: "El torneo cambió en otra pestaña. Esta es la versión más reciente.",
+      unsaved: "Tu navegador no deja guardar el torneo: se perderá al cerrar esta página.",
+    },
     help: {
-      stepsTitle: "Cómo se usa",
-      steps: [
-        {
-          name: "Agrega los nombres",
-          text: "Escríbelos uno a uno, pega una lista con un nombre por línea o importa un archivo .txt o .csv.",
-        },
-        {
-          name: "Elige qué pasa con quien sale",
-          text: "Puede seguir en la ruleta, salir de ella o sumar un punto. Si alguien debe tener más probabilidad, activa los pesos.",
-        },
-        {
-          name: "Gira",
-          text: "Sale el nombre que queda bajo la flecha y se anota en el historial.",
-        },
-      ],
-      questionsTitle: "Preguntas frecuentes",
-      questions: [
-        {
-          question: "¿El sorteo es justo?",
-          answer:
-            "Sí. Usa el generador de números aleatorios seguro de tu navegador. Sin pesos, cada nombre de la lista tiene la misma probabilidad; si uno está repetido, cuenta cada vez que aparece.",
-        },
-        {
-          question: "¿Cómo funcionan los pesos?",
-          answer: `Van de 1 a ${MAX_WEIGHT}. Un nombre con peso 3 ocupa el triple de espacio que uno con peso 1 y tiene el triple de probabilidad de salir.`,
-        },
-        {
-          question: "¿Dónde quedan mis listas?",
-          answer:
-            "En tu navegador. No hay cuentas ni servidor que las reciba, así que no aparecen en otro dispositivo y se pierden si borras los datos del navegador.",
-        },
-        {
-          question: "¿Cómo comparto mi ruleta?",
-          answer:
-            "Con «Compartir» copias un enlace que lleva los nombres, el modo y, si los usas, los pesos. Es una copia: si después cambias tu lista, el enlace no se actualiza. Quien tenga el enlace puede ver los nombres.",
-        },
-        {
-          question: "¿Cuántos nombres caben?",
-          answer: `Hasta ${MAX_NAMES}. El historial guarda los últimos ${MAX_HISTORY} resultados.`,
-        },
-      ],
+      wheel: {
+        stepsTitle: "Cómo se usa",
+        steps: [
+          {
+            name: "Agrega los nombres",
+            text: "Escríbelos uno a uno, pega una lista con un nombre por línea o importa un archivo .txt o .csv.",
+          },
+          {
+            name: "Elige qué pasa con quien sale",
+            text: "Puede seguir en la ruleta, salir de ella o sumar un punto. Si alguien debe tener más probabilidad, activa los pesos.",
+          },
+          {
+            name: "Gira",
+            text: "Sale el nombre que queda bajo la flecha y se anota en el historial.",
+          },
+        ],
+        questionsTitle: "Preguntas frecuentes",
+        questions: [
+          {
+            question: "¿El sorteo es justo?",
+            answer:
+              "Sí. Usa el generador de números aleatorios seguro de tu navegador. Sin pesos, cada nombre de la lista tiene la misma probabilidad; si uno está repetido, cuenta cada vez que aparece.",
+          },
+          {
+            question: "¿Cómo funcionan los pesos?",
+            answer: `Van de 1 a ${MAX_WEIGHT}. Un nombre con peso 3 ocupa el triple de espacio que uno con peso 1 y tiene el triple de probabilidad de salir.`,
+          },
+          {
+            question: "¿Dónde quedan mis listas?",
+            answer:
+              "En tu navegador. No hay cuentas ni servidor que las reciba, así que no aparecen en otro dispositivo y se pierden si borras los datos del navegador.",
+          },
+          {
+            question: "¿Cómo comparto mi ruleta?",
+            answer:
+              "Con «Compartir» copias un enlace que lleva los nombres, el modo y, si los usas, los pesos. Es una copia: si después cambias tu lista, el enlace no se actualiza. Quien tenga el enlace puede ver los nombres.",
+          },
+          {
+            question: "¿Cuántos nombres caben?",
+            answer: `Hasta ${MAX_NAMES}. El historial guarda los últimos ${MAX_HISTORY} resultados.`,
+          },
+        ],
+      },
+      brackets: {
+        stepsTitle: "Cómo se usa",
+        steps: [
+          { name: "Anota a los participantes", text: "Escríbelos uno a uno o pega una lista con un nombre por línea." },
+          {
+            name: "Elige cómo se arman los cruces",
+            text: "Por sorteo, en el orden de la lista o con cabezas de serie. Con cuatro o más, también puedes jugar por el tercer lugar.",
+          },
+          { name: "Anota quién gana", text: "Elige un partido, marca quién ganó y, si quieres, el marcador. La llave avanza sola." },
+        ],
+        questionsTitle: "Preguntas frecuentes",
+        questions: [
+          {
+            question: "¿Qué es un pase libre?",
+            answer:
+              "Cuando los participantes no completan la llave, algunos avanzan a la segunda ronda sin jugar. Con cabezas de serie, les toca a los primeros de la lista; por sorteo, le puede tocar a cualquiera.",
+          },
+          {
+            question: "¿Puedo corregir un resultado?",
+            answer:
+              "Sí. Vuelve a elegir el partido y cámbialo. Si pasa otra persona, se borran los resultados que dependían de ese partido, y se avisa antes de hacerlo.",
+          },
+          {
+            question: "¿El sorteo de los cruces es justo?",
+            answer: "Sí. Usa el generador de números aleatorios seguro de tu navegador y todos los órdenes tienen la misma probabilidad.",
+          },
+          {
+            question: "¿Dónde queda mi torneo?",
+            answer:
+              "En tu navegador, que recuerda un torneo a la vez. No hay cuentas ni servidor que lo reciba, así que no aparece en otro dispositivo y se pierde si borras los datos del navegador.",
+          },
+          { question: "¿Cuántos participantes caben?", answer: `De 2 a ${MAX_PLAYERS}. Pueden ser personas o equipos.` },
+        ],
+      },
     },
     shareImage: "Junto al texto «Gira, sale uno y a jugar», una ruleta marca a Javi y una línea lo lleva a su partido contra Seba.",
     privacy: "Sin cuentas ni servidor. Lo que creas queda en tu navegador.",
@@ -309,10 +485,9 @@ export const ui: Record<Lang, Text> = {
     home: {
       title: "Wheel & Brackets for you and your friends",
       description:
-        "A wheel to draw names among friends, free and with no account. Tournament brackets are under construction.",
+        "A wheel to draw names and brackets to run tournaments among friends. Free and with no account: everything stays in your browser.",
       heading: ["Wheel picks,", "you play."],
       lead: "A wheel for draws and brackets for tournaments. No account: everything stays in your browser.",
-      status: "The wheel is ready to use. The brackets are under construction.",
       drawing:
         "A wheel with eight names lands on Javi, and a line carries that name to a match in the tournament bracket.",
     },
@@ -320,7 +495,6 @@ export const ui: Record<Lang, Text> = {
       wheel: {
         name: "Wheel",
         open: "Open the wheel",
-        see: "See the wheel",
         lead: "Type the names, spin and you’re done. Choose what happens to whoever comes up:",
         items: Object.values(modes.en),
         note: "Someone deserves better odds? Give them more weight and they take up more space.",
@@ -330,15 +504,14 @@ export const ui: Record<Lang, Text> = {
       brackets: {
         name: "Brackets",
         open: "Build a bracket",
-        see: "See the brackets",
-        status: "Under construction: not available yet.",
+        status: "Single elimination only for now. Double and league come next.",
         lead: "Add the players, from 2 to 64, and mark who wins. The bracket moves on by itself.",
         items: [
           { name: "Single", text: "Lose once and you’re out." },
           { name: "Double", text: "Losers drop to a second bracket and can still reach the final." },
           { name: "League", text: "Everyone plays everyone, with a standings table." },
         ],
-        note: "Rather draw the matchups? Bring in the wheel results, in the order they came up.",
+        note: "Who plays whom? Draw the matchups at random, set them by hand or keep the best apart as seeds.",
         drawing: "Example of a single-elimination bracket. Javi beats Seba 2 to 1 in the final.",
       },
     },
@@ -409,48 +582,155 @@ export const ui: Record<Lang, Text> = {
       historyFull: "The last {max} results are kept.",
       unsaved: "Your browser won’t let the list be saved: it will be lost when you close this page.",
     },
+    bracketTool: {
+      title: "Tournament bracket maker",
+      description:
+        "Build a single-elimination bracket for 2 to 64 players, drawn at random or seeded, and record who wins. Free and with no account.",
+      noScript: "The brackets need JavaScript. Turn it on in your browser to use them.",
+      heading: "Brackets",
+      needTwo: "Add at least two players to start.",
+      ready: "All set. Matches: {count}.",
+      byes: "Byes in the first round: {count}.",
+      start: "Start",
+      preview: "Bracket preview",
+      bracket: "Bracket",
+      left: "Matches left to play: {count}.",
+      hint: "Choose a match to record who won.",
+      champion: "Winner:",
+      second: "Second place: {name}.",
+      third: "Third place",
+      thirdPlace: "Third place: {name}.",
+      roundNames: ["Final", "Semifinals", "Quarterfinals", "Round of 16"],
+      round: "Round {n}",
+      match: "Match {n}",
+      previous: "Previous round",
+      next: "Next round",
+      tbd: "To be decided",
+      drawn: "To be drawn",
+      bye: "Bye",
+      won: "won",
+      versus: "versus",
+      whoWon: "Who won?",
+      score: "Score for {name}",
+      scoreHint: "The score is optional. If it’s a tie, mark who goes through.",
+      pickWinner: "Mark who won.",
+      bothScores: "Enter both scores or leave both empty.",
+      willClear: "If you change who won or delete this result, the ones that depend on it are deleted too: {count}.",
+      save: "Save",
+      saveAndClear: "Save and delete the dependent ones ({count})",
+      clearResult: "Delete result",
+      cancel: "Cancel",
+      resultsCleared: "Deleted results that depended on that match: {count}.",
+      players: "Players",
+      count: "{count} of {max}",
+      pairing: "How the matchups are set",
+      pairings: {
+        random: { name: "Random", text: "The matchups are drawn when you start." },
+        list: { name: "In order", text: "They play in pairs, following the order of the list." },
+        seeds: { name: "Seeded", text: "Order the list from best to worst: the best meet as late as possible." },
+      },
+      addLabel: "Add a player",
+      addHint: "You can also paste a list, with one name per line.",
+      add: "Add",
+      example: "Try an example",
+      useThird: "Play for third place",
+      nameLabel: "Player {n}",
+      up: "Move {name} up",
+      down: "Move {name} down",
+      remove: "Delete {name}",
+      clear: "Delete all",
+      cleared: "List deleted.",
+      full: "The bracket holds {max} players. Not added: {count}.",
+      tooLong: "That text is too long to paste here.",
+      fixNames: "You can fix a name without losing results.",
+      edit: "Change players",
+      restart: "Delete results",
+      editHint: "Changing the players undoes the bracket and deletes its results.",
+      drawCleared: "The bracket was undone.",
+      allCleared: "Results deleted.",
+      undo: "Undo",
+      damaged: "The saved tournament is damaged and can’t be read. It stays there until you write a new one.",
+      changedElsewhere: "The tournament changed in another tab. This is the latest version.",
+      unsaved: "Your browser won’t let the tournament be saved: it will be lost when you close this page.",
+    },
     help: {
-      stepsTitle: "How to use it",
-      steps: [
-        {
-          name: "Add the names",
-          text: "Type them one by one, paste a list with one name per line or import a .txt or .csv file.",
-        },
-        {
-          name: "Choose what happens to whoever comes up",
-          text: "They can stay on the wheel, leave it or score a point. If someone should have better odds, turn on the weights.",
-        },
-        {
-          name: "Spin",
-          text: "The name under the pointer comes up and goes into the history.",
-        },
-      ],
-      questionsTitle: "Frequently asked questions",
-      questions: [
-        {
-          question: "Is the draw fair?",
-          answer:
-            "Yes. It uses your browser’s secure random number generator. Without weights, every name on the list has the same chance; a repeated name counts each time it appears.",
-        },
-        {
-          question: "How do weights work?",
-          answer: `They go from 1 to ${MAX_WEIGHT}. A name with weight 3 takes up three times the space of one with weight 1 and is three times as likely to come up.`,
-        },
-        {
-          question: "Where are my lists kept?",
-          answer:
-            "In your browser. There are no accounts and no server receiving them, so they don’t show up on another device and are lost if you clear your browser data.",
-        },
-        {
-          question: "How do I share my wheel?",
-          answer:
-            "“Share” copies a link with the names, the mode and, if you use them, the weights. It’s a copy: if you change your list later, the link isn’t updated. Anyone with the link can see the names.",
-        },
-        {
-          question: "How many names fit?",
-          answer: `Up to ${MAX_NAMES}. The history keeps the last ${MAX_HISTORY} results.`,
-        },
-      ],
+      wheel: {
+        stepsTitle: "How to use it",
+        steps: [
+          {
+            name: "Add the names",
+            text: "Type them one by one, paste a list with one name per line or import a .txt or .csv file.",
+          },
+          {
+            name: "Choose what happens to whoever comes up",
+            text: "They can stay on the wheel, leave it or score a point. If someone should have better odds, turn on the weights.",
+          },
+          {
+            name: "Spin",
+            text: "The name under the pointer comes up and goes into the history.",
+          },
+        ],
+        questionsTitle: "Frequently asked questions",
+        questions: [
+          {
+            question: "Is the draw fair?",
+            answer:
+              "Yes. It uses your browser’s secure random number generator. Without weights, every name on the list has the same chance; a repeated name counts each time it appears.",
+          },
+          {
+            question: "How do weights work?",
+            answer: `They go from 1 to ${MAX_WEIGHT}. A name with weight 3 takes up three times the space of one with weight 1 and is three times as likely to come up.`,
+          },
+          {
+            question: "Where are my lists kept?",
+            answer:
+              "In your browser. There are no accounts and no server receiving them, so they don’t show up on another device and are lost if you clear your browser data.",
+          },
+          {
+            question: "How do I share my wheel?",
+            answer:
+              "“Share” copies a link with the names, the mode and, if you use them, the weights. It’s a copy: if you change your list later, the link isn’t updated. Anyone with the link can see the names.",
+          },
+          {
+            question: "How many names fit?",
+            answer: `Up to ${MAX_NAMES}. The history keeps the last ${MAX_HISTORY} results.`,
+          },
+        ],
+      },
+      brackets: {
+        stepsTitle: "How to use it",
+        steps: [
+          { name: "Add the players", text: "Type them one by one or paste a list with one name per line." },
+          {
+            name: "Choose how the matchups are set",
+            text: "At random, in list order or seeded. With four or more, you can also play for third place.",
+          },
+          { name: "Record who wins", text: "Choose a match, mark who won and, if you like, the score. The bracket moves on by itself." },
+        ],
+        questionsTitle: "Frequently asked questions",
+        questions: [
+          {
+            question: "What is a bye?",
+            answer:
+              "When the players don’t fill the bracket, some go to the second round without playing. With seeds, it goes to the first ones on the list; at random, anyone can get it.",
+          },
+          {
+            question: "Can I correct a result?",
+            answer:
+              "Yes. Choose the match again and change it. If someone else goes through, the results that depended on that match are deleted, and you’re told before it happens.",
+          },
+          {
+            question: "Is the draw for the matchups fair?",
+            answer: "Yes. It uses your browser’s secure random number generator and every order is equally likely.",
+          },
+          {
+            question: "Where is my tournament kept?",
+            answer:
+              "In your browser, which remembers one tournament at a time. There are no accounts and no server receiving it, so it doesn’t show up on another device and is lost if you clear your browser data.",
+          },
+          { question: "How many players fit?", answer: `From 2 to ${MAX_PLAYERS}. They can be people or teams.` },
+        ],
+      },
     },
     shareImage: "Next to the text “Wheel picks, you play”, a wheel lands on Javi and a line leads to a match against Seba.",
     privacy: "No accounts, no server. What you create stays in your browser.",

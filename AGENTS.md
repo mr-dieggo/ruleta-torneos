@@ -46,17 +46,17 @@ Una ruta publicada no se cambia sin redirección.
 
 - `src/pages/`: rutas en español; las de inglés, en `src/pages/en/`. Solo eligen
   el idioma: el contenido está en `src/components/`.
-- `src/i18n/routes.ts`: rutas de los dos idiomas y qué herramientas están listas
-  (`ready`). Al publicar una, cámbiala a `true` y la portada enlaza a su página.
+- `src/i18n/routes.ts`: rutas de los dos idiomas.
 - `src/i18n/ui.ts`: todos los textos visibles.
 - `src/lib/`: lógica sin interfaz, con sus tests al lado. Todo sorteo usa
   `randomInt`, `randomIndex` o `shuffle`, de `random.ts`. `wheel-list.ts` valida la
-  lista de la ruleta, venga del navegador o de un enlace.
-- `src/components/wheel/`: la ruleta, en Preact, con su CSS. Recibe los textos como
-  propiedad para no cargar los de todo el sitio.
+  lista de la ruleta, venga del navegador o de un enlace. `bracket.ts` arma la llave,
+  borra los resultados que dejan de valer y valida el torneo guardado.
+- `src/components/wheel/` y `src/components/brackets/`: la ruleta y los torneos, en
+  Preact, con su CSS. Reciben los textos como propiedad para no cargar los de todo el
+  sitio. Lo que comparten está en `src/components/shared/`.
 - `src/lib/seo.ts`: enlaces entre idiomas, datos estructurados, `sitemap.xml`,
-  `robots.txt` y `llms.txt`. Salen de `routes.ts` y `ui.ts`: una herramienta aparece
-  al ponerla en `ready`. Entonces un test pide quitar los textos que dicen que falta.
+  `robots.txt` y `llms.txt`. Salen de `routes.ts` y `ui.ts`.
 - `src/layouts/Layout.astro`: marco común, metadatos y tema claro u oscuro. Una
   página sin `description` no sale en buscadores.
 - `public/og/`: imagen de 1200 × 630 por idioma que se ve al compartir. Es el dibujo

@@ -1,5 +1,5 @@
 ---
-import { anchors, ready, routes, type Lang, type Tool } from "../i18n/routes";
+import { anchors, routes, type Lang, type Tool } from "../i18n/routes";
 import { ui } from "../i18n/ui";
 
 interface Props {
@@ -29,13 +29,7 @@ const text = t.tools[tool];
 </dl>
 <div class="end">
   <p>{text.note}</p>
-  {
-    ready[tool] && (
-      <a class="btn btn-line" href={routes[tool][lang]}>
-        {text.open}
-      </a>
-    )
-  }
+  <a class="btn btn-line" href={routes[tool][lang]}>{text.open}</a>
 </div>
 
 <style>

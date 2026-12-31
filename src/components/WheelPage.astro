@@ -2,8 +2,8 @@
 import type { Lang } from "../i18n/routes";
 import { ui } from "../i18n/ui";
 import Layout from "../layouts/Layout.astro";
+import ToolHelp from "./ToolHelp.astro";
 import WheelTool from "./wheel/WheelTool";
-import WheelHelp from "./WheelHelp.astro";
 
 interface Props {
   lang: Lang;
@@ -16,14 +16,5 @@ const { site, wheelTool } = ui[lang];
 <Layout lang={lang} page="wheel" title={`${wheelTool.title} · ${site}`} description={wheelTool.description}>
   <noscript><p class="no-script">{wheelTool.noScript}</p></noscript>
   <WheelTool client:load t={wheelTool} />
-  <WheelHelp lang={lang} />
+  <ToolHelp lang={lang} tool="wheel" />
 </Layout>
-
-<style>
-  .no-script {
-    padding: 1.5rem var(--gutter);
-    background: var(--color-yellow);
-    color: var(--color-ink);
-    font-weight: 700;
-  }
-</style>
