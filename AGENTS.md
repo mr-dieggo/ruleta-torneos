@@ -61,7 +61,7 @@ Una ruta publicada no se cambia sin redirección.
   sitio. Lo que comparten está en `src/components/shared/`.
 - `src/lib/seo.ts`: enlaces entre idiomas, datos estructurados, `sitemap.xml`,
   `robots.txt` y `llms.txt`. Salen de `routes.ts` y `ui.ts`.
-- `src/layouts/Layout.astro`: marco común, metadatos y tema claro u oscuro. Una
+- `src/layouts/Layout.astro`: marco común, metadatos, tema claro u oscuro y animaciones. Una
   página sin `description` no sale en buscadores.
 - `public/og/`: imagen de 1200 × 630 por idioma que se ve al compartir. Es el dibujo
   de la portada: si cambia, hay que volver a capturarla.
@@ -115,7 +115,9 @@ El producto está descrito en [PRODUCT.md](PRODUCT.md) y el diseño en
 - WCAG 2.2 AA: todo se puede usar con teclado, con foco visible, nombre accesible
   y contraste suficiente en los dos temas.
 - Los resultados se anuncian a los lectores de pantalla.
-- Con `prefers-reduced-motion` no hay animaciones de giro ni de celebración.
+- Las animaciones dependen de `data-motion` en `<html>`, no de `prefers-reduced-motion`: manda
+  lo que la persona eligió en el sitio y, mientras no elija, su sistema. Sin animaciones no hay
+  giro ni celebración, y el resultado se ve de inmediato.
 - Metas: Lighthouse de 95 o más en móvil y menos de 50 KB de JavaScript
   comprimido por herramienta.
 

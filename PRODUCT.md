@@ -64,4 +64,4 @@ marcadores de los ejemplos son de muestra.
 ## Accessibility & Inclusion
 
 WCAG 2.2 AA: teclado, foco visible, contraste en los dos temas, resultados
-anunciados a lectores de pantalla y `prefers-reduced-motion`. Desde 320 px de ancho.
+anunciados a lectores de pantalla y animaciones que se pueden quitar. Desde 320 px de ancho.

@@ -82,25 +82,53 @@ export function labelSize(sector: Sector, width: number, radius: number): number
   return round(Math.min(radius * 0.16, byHeight, byWidth));
 }
 
-/** Curva del giro, igual que `cubic-bezier()` en CSS: parte rápido y se frena de a poco. */
-export const SPIN_EASE = [0.12, 0.7, 0.1, 1] as const;
+/** Avance de un giro, de 0 a 1, según la fracción del tiempo que pasó. Nunca retrocede. */
+export type Curve = (time: number) => number;
 
-/** Fracción del tiempo, de 0 a 1, en que el giro lleva el avance `progress`. */
-export function spinTime(progress: number): number {
-  const [x1, y1, x2, y2] = SPIN_EASE;
-  const curve = (a: number, b: number, s: number) => 3 * a * s * (1 - s) ** 2 + 3 * b * s ** 2 * (1 - s) + s ** 3;
+/** Fracciones del tiempo en que el giro termina de tomar velocidad y en que empieza a frenar. */
+const FULL_SPEED = 0.055;
+const BRAKE = 0.4;
+
+/** El giro: parte, mantiene la velocidad y frena de a poco, para que las últimas líneas pasen lento. */
+export const spinCurve: Curve = (time) => {
+  const braking = 1 - BRAKE;
+  const speed = 1 / (BRAKE - FULL_SPEED / 2 + braking / 3);
+  if (time < FULL_SPEED) return (speed * time ** 2) / (2 * FULL_SPEED);
+  if (time < BRAKE) return speed * (time - FULL_SPEED / 2);
+  return 1 - ((speed * braking) / 3) * ((1 - time) / braking) ** 3;
+};
+
+/** Lo que queda de un giro que se apura. */
+export const hurryCurve: Curve = (time) => 1 - (1 - time) ** 3;
+
+/** Desde dónde seguir al apurar: se ve igual que `current`, pero sin las vueltas que sobran. */
+export function hurryFrom(current: number, to: number): number {
+  const left = to - current;
+  const last = left % 360;
+  return to - (last < 180 && left >= 360 ? last + 360 : last);
+}
+
+/** Fracción del tiempo, de 0 a 1, en que la curva llega a `progress`. */
+export function timeAt(curve: Curve, progress: number): number {
   let low = 0;
   let high = 1;
   for (let i = 0; i < 24; i++) {
     const middle = (low + high) / 2;
-    if (curve(y1, y2, middle) < progress) low = middle;
+    if (curve(middle) < progress) low = middle;
     else high = middle;
   }
-  return curve(x1, x2, (low + high) / 2);
+  return (low + high) / 2;
 }
 
 /** Momentos, en ms, en que una línea pasa por la flecha, separados al menos por `gap`. */
-export function tickTimes(list: readonly Sector[], from: number, to: number, ms: number, gap = 50): number[] {
+export function tickTimes(
+  list: readonly Sector[],
+  from: number,
+  to: number,
+  ms: number,
+  curve: Curve = spinCurve,
+  gap = 50,
+): number[] {
   const crossings: number[] = [];
   for (const { start } of list) {
     const ahead = (((POINTER - start - from) % 360) + 360) % 360;
@@ -108,8 +136,28 @@ export function tickTimes(list: readonly Sector[], from: number, to: number, ms:
   }
   const times: number[] = [];
   for (const progress of crossings.sort((a, b) => a - b)) {
-    const time = spinTime(progress) * ms;
+    const time = timeAt(curve, progress) * ms;
     if (time - (times.at(-1) ?? -gap) >= gap) times.push(time);
   }
   return times;
+}
+
+/** Cuánto se inclina la flecha cuando la empuja una línea, en grados, y cuánto tarda en ir y volver, en ms. */
+const TILT = -14;
+const PUSH = 15;
+const RELEASE = 130;
+
+/** Inclinación de la flecha durante el giro: `at` va de 0 a 1. Cada línea la empuja y ella vuelve. */
+export function pointerTilt(ticks: readonly number[], ms: number): { at: number; angle: number }[] {
+  const frames = [{ at: 0, angle: 0 }];
+  const add = (time: number, angle: number) => frames.push({ at: Math.min(1, time / ms), angle });
+  ticks.forEach((time, i) => {
+    const since = time - (ticks[i - 1] ?? -Infinity);
+    // Si venía volviendo del empujón anterior, parte desde donde iba
+    add(time, since < RELEASE ? TILT * (1 - (since - PUSH) / (RELEASE - PUSH)) : 0);
+    add(time + PUSH, TILT);
+    if ((ticks[i + 1] ?? Infinity) - time >= RELEASE) add(time + RELEASE, 0);
+  });
+  add(ms, 0);
+  return frames;
 }

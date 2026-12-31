@@ -5,15 +5,20 @@ import { encodeNames, NAMES_PREFIX } from "../../lib/link";
 import { cleanName, cut, MAX_NAMES, MAX_TEXT } from "../../lib/names";
 import { randomIndex, randomInt, shuffle } from "../../lib/random";
 import {
+  hurryCurve,
+  hurryFrom,
   labelSize,
   labelWidth,
   landingTurn,
   pointAt,
+  pointerTilt,
   sectorAt,
   sectorPath,
   sectors,
-  SPIN_EASE,
+  spinCurve,
   tickTimes,
+  type Curve,
+  type Sector,
 } from "../../lib/wheel";
 import {
   decodeLink,
@@ -36,7 +41,8 @@ import {
 } from "../../lib/wheel-list";
 import AddNames from "../shared/AddNames";
 import BigName from "../shared/BigName";
-import { copyText, EXAMPLE, fill, limitedValue, newId, readSaved, takeEarlyChoices } from "../shared/helpers";
+import { copyText, EXAMPLE, fill, hasMotion, limitedValue, newId, readSaved, takeEarlyChoices } from "../shared/helpers";
+import MotionButton from "../shared/MotionButton";
 import NoticeBox from "../shared/NoticeBox";
 import Offer from "../shared/Offer";
 import "../shared/tool.css";
@@ -48,8 +54,14 @@ const SOUND_KEY = "wheel-sound";
 /** Los datos compartidos van en el fragmento de la URL, que no llega al servidor. */
 const LINK_PREFIX = "#w=";
 const RADIUS = 300;
-const LAPS = 6;
+const LAPS = 5;
 const SPIN_MS = 4500;
+/** Lo que tarda en detenerse un giro que se apura. */
+const HURRY_MS = 600;
+/** Al empezar y al terminar un giro animado no se atienden toques: así uno doble no lo apura ni empieza otro. */
+const DEAF_MS = 500;
+/** Cuadros con que se dibuja la curva del giro. */
+const FRAMES = 90;
 /** Sin animación, una pausa breve: así se anuncia también un resultado repetido. */
 const STILL_MS = 150;
 /** Tiempo para leer el resultado antes de traer la lista que cambió en otra pestaña. */
@@ -73,6 +85,13 @@ interface Notice {
   undo?: Partial<State>;
   /** Texto para copiar a mano cuando el navegador no deja copiar. */
   copy?: string;
+}
+
+/** Un giro en marcha. */
+interface Run {
+  drawn: Sector[];
+  from: number;
+  to: number;
 }
 
 const EMPTY: State = { mode: "normal", weighted: false, items: [], history: [] };
@@ -113,7 +132,15 @@ export default function WheelTool({ t, brackets }: Props) {
   const fileInput = useRef<HTMLInputElement>(null);
   const undoButton = useRef<HTMLButtonElement>(null);
   const list = useRef<HTMLUListElement>(null);
+  const turning = useRef<SVGGElement>(null);
+  const pointer = useRef<SVGPathElement>(null);
   const timer = useRef(0);
+  /** El giro que todavía se puede apurar. */
+  const run = useRef<Run | null>(null);
+  const animations = useRef<Animation[]>([]);
+  /** Muestra y anota el resultado del giro en marcha. */
+  const land = useRef<(() => void) | null>(null);
+  const deafUntil = useRef(0);
   /** El estado más reciente, también para lo que se registró en un dibujo anterior. */
   const latest = useRef(state);
   /** La lista no se puede reemplazar: gira o muestra el resultado. Vale desde el clic, antes de dibujar. */
@@ -142,6 +169,7 @@ export default function WheelTool({ t, brackets }: Props) {
   /** En eliminación, ya no quedan nombres entre los que sortear. */
   const finished = named.length >= 2 && playing.length < 2;
   const ready = playing.length >= 2;
+  const line = Math.min(5, 150 / shown.length);
   /** Los resultados, por si se quieren llevar a un torneo. */
   const drawn = useMemo(() => drawnOrder(state), [state]);
 
@@ -207,11 +235,19 @@ export default function WheelTool({ t, brackets }: Props) {
       if (busy.current) stale.current = true;
       else load();
     };
+    // Si se quitan las animaciones a mitad de un giro, sale el resultado
+    const onMotion = () => {
+      if (hasMotion() || animations.current.length === 0) return;
+      stopSound();
+      land.current?.();
+    };
     document.addEventListener("fullscreenchange", onFullscreen);
+    document.addEventListener("motionchange", onMotion);
     addEventListener("storage", onStorage);
     addEventListener("hashchange", readLink);
     return () => {
       document.removeEventListener("fullscreenchange", onFullscreen);
+      document.removeEventListener("motionchange", onMotion);
       removeEventListener("storage", onStorage);
       removeEventListener("hashchange", readLink);
       clearTimeout(timer.current);
@@ -307,22 +343,58 @@ export default function WheelTool({ t, brackets }: Props) {
     else setNotice(t.copyByHand, { place, copy: text });
   }
 
+  /** Mueve la ruleta y la flecha. La posición final ya está puesta debajo, en el estilo. */
+  function animate({ drawn, from, to }: Run, ms: number, curve: Curve) {
+    const ticks = tickTimes(drawn, from, to, ms, curve);
+    const turns = Array.from({ length: FRAMES + 1 }, (_, i) => ({
+      transform: `rotate(${from + (to - from) * curve(i / FRAMES)}deg)`,
+    }));
+    const tilts = pointerTilt(ticks, ms).map(({ at, angle }) => ({ offset: at, transform: `rotate(${angle}deg)` }));
+    stopAnimations();
+    animations.current = [turning.current!.animate(turns, ms), pointer.current!.animate(tilts, ms)];
+    if (sound) playSpin(ticks, ms);
+  }
+
+  function stopAnimations() {
+    for (const animation of animations.current) animation.cancel();
+    animations.current = [];
+  }
+
+  function landIn(ms: number) {
+    clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => land.current?.(), ms);
+  }
+
+  /** Un segundo toque: la ruleta se detiene antes, en el mismo lugar. */
+  function hurry({ drawn, from, to }: Run) {
+    const passed = Number(animations.current[0]!.currentTime);
+    if (passed < DEAF_MS || SPIN_MS - passed < HURRY_MS) return;
+    run.current = null;
+    const current = from + (to - from) * spinCurve(passed / SPIN_MS);
+    animate({ drawn, from: hurryFrom(current, to), to }, HURRY_MS, hurryCurve);
+    landIn(HURRY_MS);
+  }
+
   function spin() {
-    if (busy.current || reading.current > 0) return;
+    if (run.current) return hurry(run.current);
+    if (busy.current || reading.current > 0 || performance.now() < deafUntil.current) return;
     if (finished) return startOver();
     if (!ready) return;
     busy.current = true;
-    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const moves = hasMotion();
     const weights = weightsOf(weighted, playing);
     const drawn = sectors(weights);
-    const next = landingTurn(drawn[randomIndex(weights)]!, turn, still ? 0 : LAPS, randomInt(1001) / 1000);
-    const ms = still ? STILL_MS : SPIN_MS;
+    const next = landingTurn(drawn[randomIndex(weights)]!, turn, moves ? LAPS : 0, randomInt(1001) / 1000);
     setNotice(null);
     setWinner(null);
-    setPhase(still ? "still" : "spin");
+    setPhase(moves ? "spin" : "still");
     setTurn(next);
-    if (sound) playSpin(still ? [] : tickTimes(drawn, turn, next, ms), ms);
-    timer.current = window.setTimeout(() => {
+    land.current = () => {
+      land.current = null;
+      run.current = null;
+      clearTimeout(timer.current);
+      stopAnimations();
+      if (moves) deafUntil.current = performance.now() + DEAF_MS;
       // Se anuncia el sector que quedó bajo la flecha, no el sorteado por separado
       const landed = playing[sectorAt(drawn, next)]!;
       const result = record(state, landed);
@@ -335,7 +407,12 @@ export default function WheelTool({ t, brackets }: Props) {
       if (!stale.current) return save(result);
       recordInSaved(landed);
       timer.current = window.setTimeout(load, HOLD_MS);
-    }, ms);
+    };
+    if (moves) {
+      run.current = { drawn, from: turn, to: next };
+      animate(run.current, SPIN_MS, spinCurve);
+    } else if (sound) playSpin([], STILL_MS);
+    landIn(moves ? SPIN_MS : STILL_MS);
   }
 
   /** Otra pestaña cambió la lista durante el giro: el resultado se anota en esa lista, sin pisarla. */
@@ -427,6 +504,7 @@ export default function WheelTool({ t, brackets }: Props) {
               <button type="button" class="site-link" onClick={toggleSound}>
                 {sound ? t.soundOff : t.soundOn}
               </button>
+              <MotionButton t={t} />
               {/* Si no se puede usar, se oculta sin quitarlo: así la ruleta no se mueve al cargar */}
               <button type="button" class={canExpand ? "site-link" : "site-link invisible"} onClick={toggleExpanded}>
                 {expanded ? t.collapse : t.expand}
@@ -445,15 +523,8 @@ export default function WheelTool({ t, brackets }: Props) {
           >
             <g
               class="turning"
-              style={
-                turn
-                  ? {
-                      transform: `rotate(${turn}deg)`,
-                      transitionDuration: phase === "spin" ? `${SPIN_MS}ms` : "0ms",
-                      transitionTimingFunction: `cubic-bezier(${SPIN_EASE.join()})`,
-                    }
-                  : undefined
-              }
+              ref={turning}
+              style={turn ? { transform: `rotate(${turn}deg)` } : undefined}
             >
               {shown.map((item, i) => {
                 const sector = wheel[i]!;
@@ -462,7 +533,10 @@ export default function WheelTool({ t, brackets }: Props) {
                 const size = labelSize(sector, labelWidth(name), RADIUS);
                 return (
                   <g key={item.id} class={winner?.id === item.id ? "winner" : undefined}>
-                    <path d={sectorPath(sector, RADIUS)} stroke-width={Math.min(5, 150 / shown.length)} />
+                    <path d={sectorPath(sector, RADIUS)} stroke-width={line} />
+                    {winner?.id === item.id && (
+                      <path class="paint" d={sectorPath(sector, RADIUS)} stroke-width={line} />
+                    )}
                     <text
                       font-size={size}
                       dy="0.33em"
@@ -477,16 +551,18 @@ export default function WheelTool({ t, brackets }: Props) {
             </g>
             <circle class="rim" r={RADIUS} />
             <circle class="hub" r={RADIUS * 0.12} />
-            <path class="pointer" d="M293 0L345 -26V26Z" />
+            <path class="pointer" ref={pointer} d="M293 0L345 -26V26Z" />
           </svg>
           <button
             type="button"
-            class="btn btn-fill spin"
+            class={`btn spin ${phase === "spin" ? "btn-line" : "btn-fill"}`}
             ref={spinButton}
-            aria-disabled={locked || !(ready || finished)}
+            aria-disabled={phase !== "spin" && (locked || !(ready || finished))}
             onClick={spin}
+            // Con Enter apretado, el navegador repite el clic sin parar
+            onKeyDown={(event) => event.repeat && event.key === "Enter" && event.preventDefault()}
           >
-            {finished ? t.restart : t.spin}
+            {phase === "spin" ? t.hurry : finished ? t.restart : t.spin}
           </button>
           <p class="progress" role="status">
             {progressText()}

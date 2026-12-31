@@ -102,20 +102,28 @@ const names = ["Cata", "Benja", "Javi", "Nico", "Fran", "Seba", "Anto", "Mati"];
       display: none;
     }
   }
-  /* Un solo momento animado: gira, sale uno y la línea lo lleva a su partido */
-  @media (prefers-reduced-motion: no-preference) {
-    svg :global(.wheel-spin) {
-      animation: spin 2.4s cubic-bezier(0.12, 0.75, 0.12, 1) both;
-    }
-    .run {
-      animation: run 0.7s 2.1s cubic-bezier(0.3, 0, 0.2, 1) both;
-    }
-    .won {
-      animation: won 0.3s 2.7s both;
-    }
-    .waiting :global(*) {
-      animation-play-state: paused;
-    }
+  /* Un solo momento animado: gira, sale uno y la línea lo lleva a su partido. No se sabe quién hasta que se
+     detiene. Sin anidar: Astro no limita a este dibujo lo que va anidado en `:global()` */
+  :global(:root[data-motion="on"]) .court :global(.wheel-spin) {
+    animation: spin 2.4s cubic-bezier(0.12, 0.75, 0.12, 1) both;
+  }
+  :global(:root[data-motion="on"]) .court :global(.sector.winner) {
+    animation: sector 0.25s 2.3s both;
+  }
+  :global(:root[data-motion="on"]) .court :global(text.winner) {
+    animation: name 0.25s 2.3s both;
+  }
+  :global(:root[data-motion="on"]) .run {
+    animation: run 0.6s 2.5s cubic-bezier(0.3, 0, 0.2, 1) both;
+  }
+  :global(:root[data-motion="on"]) .match {
+    animation: match 0.3s 3s both;
+  }
+  :global(:root[data-motion="on"]) .won {
+    animation: won 0.3s 3s both;
+  }
+  .waiting :global(*) {
+    animation-play-state: paused !important;
   }
   @keyframes spin {
     from {
@@ -127,9 +135,24 @@ const names = ["Cata", "Benja", "Javi", "Nico", "Fran", "Seba", "Anto", "Mati"];
       stroke-dashoffset: 1;
     }
   }
-  @keyframes won {
+  @keyframes sector {
+    from {
+      fill: var(--color-wheel);
+    }
+  }
+  @keyframes name {
     from {
       fill: var(--color-line);
+    }
+  }
+  @keyframes match {
+    from {
+      stroke: var(--color-line);
+    }
+  }
+  @keyframes won {
+    from {
+      opacity: 0;
     }
   }
 </style>
