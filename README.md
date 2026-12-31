@@ -4,14 +4,14 @@ Ruleta para sorteos y generador de torneos, en español e inglés. Sin cuentas n
 
 **[play.mrdieggo.dev](https://play.mrdieggo.dev)**
 
-> **English:** a prize wheel and a tournament bracket generator, in Spanish and English. No accounts and no server: everything stays in your browser. The wheel is ready, and so are single elimination, double elimination and league tournaments.
+> **English:** a prize wheel and a tournament bracket generator, in Spanish and English. No accounts and no server: everything stays in your browser. It runs single elimination, double elimination and league tournaments, which you can share, export and print.
 
-**Estado:** la ruleta y los tres formatos de torneo están listos. Falta compartir, exportar e imprimir un torneo, y llevarle los resultados de la ruleta. El avance está en los [issues](https://github.com/mr-dieggo/ruleta-torneos/issues) y los [milestones](https://github.com/mr-dieggo/ruleta-torneos/milestones).
+**Estado:** la primera versión está completa. Lo que viene está en los [issues](https://github.com/mr-dieggo/ruleta-torneos/issues) y los [milestones](https://github.com/mr-dieggo/ruleta-torneos/milestones).
 
-## Qué tendrá la primera versión
+## Qué hace
 
 - **Ruleta:** opciones con peso, modos normal, eliminación y acumulación, historial y enlace para compartir.
-- **Torneos:** eliminación simple, doble eliminación y liga, hasta 64 participantes.
+- **Torneos:** eliminación simple, doble eliminación y liga, hasta 64 participantes. Se comparten por enlace, se exportan a un archivo y se imprimen.
 - **Independientes:** cada herramienta funciona por su cuenta. Si quieres, puedes llevar los resultados de la ruleta a un torneo.
 
 ## Tecnologías

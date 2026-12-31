@@ -276,6 +276,7 @@ Una `dl` con líneas de 3px en `--mark` entre filas: nombre en letra condensada 
 - **Eliminación:** quien sale sigue bajo la flecha hasta el próximo giro, para que el resultado se vea. En la lista queda tachado y con «Ya salió». Cuando queda uno, el botón pasa a «Volver a empezar».
 - **Pesos:** apagados por defecto. Al activarlos aparece un número de 1 a 99 en cada fila.
 - **Enlace compartido:** si ya hay una lista, una franja amarilla arriba pregunta antes de reemplazarla.
+- **Llevar a un torneo:** un enlace junto al historial, desde dos participantes. Abre la página de torneos con los resultados como participantes de un torneo por empezar.
 - **Sonido:** apagado por defecto. Un golpe por cada línea que pasa por la flecha y dos notas al final.
 - **Giro:** 4,5s y se frena de a poco. Con `prefers-reduced-motion` el resultado sale sin girar.
 
@@ -286,7 +287,7 @@ Una `dl` con líneas de 3px en `--mark` entre filas: nombre en letra condensada 
 - **Formato:** simple, doble o liga, al principio del panel de participantes, con una frase que explica el elegido. Solo se muestran las opciones que sirven para ese formato.
 - **Antes de empezar:** participantes a la derecha y vista previa a la izquierda, desde 64rem. En pantallas más chicas no hay vista previa. Si los cruces se sortean, la vista previa muestra «Por sortear».
 - **Al jugar:** la llave o la liga usa todo el ancho y los participantes quedan debajo, solo para corregir nombres.
-- **Partido:** dos filas con borde de 3px en blanco de línea sobre `--color-wheel`. La fila de quien ganó va en amarillo, con texto tinta y peso 900; la otra, en 600. Los nombres largos se cortan con puntos suspensivos.
+- **Partido:** dos filas con borde de 3px en blanco de línea sobre `--color-wheel`. La fila de quien ganó va en amarillo, con texto tinta y peso 900; la otra, en 600. Los nombres largos se cortan con puntos suspensivos; impresos pasan a otra línea, salvo en las llaves de 64 lugares, donde van completos en la primera ronda.
 - **Líneas:** 3px en blanco de línea, desde cada partido hasta el que juega su ganador. El partido por el tercer lugar va bajo la final y sin líneas.
 - **Doble eliminación:** la llave de ganadores, con la gran final al lado de su final, y debajo la de perdedores, separadas por una franja de 3px. Bajo la gran final va el segundo partido o, mientras no se sepa, la frase que lo explica. Una ronda de perdedores que nadie juega no se muestra.
 - **Liga:** una ronda a la vez en todos los anchos y la tabla al lado, desde 64rem, o debajo. Con participantes impares se dice quién descansa.
@@ -295,6 +296,9 @@ Una `dl` con líneas de 3px en `--mark` entre filas: nombre en letra condensada 
 - **Anotar un resultado:** ventana amarilla con una fila por participante. El marcador es opcional y el más alto marca a quien ganó, aunque se puede cambiar. En la liga hay una opción «Empate», que se marca sola con dos marcadores iguales.
 - **Corregir:** si hay resultados que dependen del partido, la ventana dice cuántos se borran y el botón también lo dice. Después se puede deshacer.
 - **Ganador:** su nombre sobre la llave o la tabla, igual que el resultado de la ruleta. Si una liga termina igualada en el primer lugar, se nombra a todos los que lo comparten.
+- **Compartir, imprimir, exportar e importar:** botones chicos en un grupo propio, al final del panel de participantes. «Imprimir» aparece con el torneo empezado.
+- **Torneo que llega de un enlace, un archivo o la ruleta:** si ya hay otro, la misma franja amarilla de la ruleta pregunta antes de reemplazarlo. Después se puede deshacer.
+- **Impreso:** negro sobre blanco en los dos temas, solo con el resultado y la llave completa, o la tabla con todas las rondas de la liga. Las líneas bajan a 1,5px y el ganador va sobre gris, con peso 900. Las llaves de más de 16 lugares se achican para que cada una quepa en una hoja.
 - **Torneo guardado:** la herramienta espera oculta hasta leerlo, para que la página no salte.
 
 ### Ayuda de las herramientas

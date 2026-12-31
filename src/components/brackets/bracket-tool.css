@@ -24,6 +24,8 @@
 
   /* La llave: en pantallas chicas, una ronda a la vez */
   .bracket {
+    /* Grosor de los partidos y sus líneas */
+    --rule: 3px;
     width: 100%;
     padding-bottom: 1rem;
   }
@@ -102,7 +104,7 @@
   .match {
     display: grid;
     width: 100%;
-    border: 3px solid var(--color-line);
+    border: var(--rule) solid var(--color-line);
     background: var(--color-wheel);
     font-family: var(--font-display);
     font-size: 1.6rem;
@@ -120,7 +122,7 @@
     padding: 0.2rem 0.75rem 0.3rem;
   }
   .match .row:last-child {
-    border-top: 3px solid var(--color-line);
+    border-top: var(--rule) solid var(--color-line);
   }
   .match .name {
     overflow: hidden;
@@ -155,7 +157,8 @@
     }
   }
 
-  @media (width >= 48rem) {
+  /* Al imprimir va siempre completa, sea cual sea el papel */
+  @media print, (width >= 48rem) {
     .bracket-tool:not(.is-league) .round-nav {
       display: none;
     }
@@ -191,7 +194,7 @@
     .part + .part {
       margin-top: 2rem;
       padding-top: 1.5rem;
-      border-top: 3px solid var(--color-line);
+      border-top: var(--rule) solid var(--color-line);
     }
     .part .rounds {
       justify-content: start;
@@ -224,23 +227,23 @@
       border: 0 solid var(--color-line);
     }
     .round :is(.line-down, .line-up, .line-straight)::after {
-      top: calc(50% - 1.5px);
+      top: calc(50% - var(--rule) / 2);
       left: 100%;
-      border-top-width: 3px;
+      border-top-width: var(--rule);
     }
     .round .line-down::after {
       bottom: 0;
-      border-right-width: 3px;
+      border-right-width: var(--rule);
     }
     .round .line-up::after {
       top: 0;
-      bottom: calc(50% - 1.5px);
-      border-width: 0 3px 3px 0;
+      bottom: calc(50% - var(--rule) / 2);
+      border-width: 0 var(--rule) var(--rule) 0;
     }
     .round .line-in::before {
-      top: calc(50% - 1.5px);
+      top: calc(50% - var(--rule) / 2);
       right: 100%;
-      border-top-width: 3px;
+      border-top-width: var(--rule);
     }
     /* Bajo la final, sin moverla del centro de la llave */
     .round .below {
@@ -357,7 +360,9 @@
       margin-top: 1rem;
     }
     .fix,
-    #cambiar-ayuda {
+    #cambiar-ayuda,
+    #importar-ayuda,
+    .notice:not(:empty) {
       margin-top: 0.75rem;
     }
     li b {
@@ -454,6 +459,184 @@
       display: flex;
       flex-wrap: wrap;
       gap: 0.75rem;
+    }
+  }
+
+  .print-only {
+    display: none;
+  }
+}
+
+/* Impreso: tinta sobre papel, solo el resultado, la llave completa o el calendario con la tabla */
+@media print {
+  @page {
+    size: landscape;
+    margin: 10mm;
+  }
+  @page tall {
+    size: portrait;
+    margin: 10mm;
+  }
+  body:has([data-size="64"]) {
+    page: tall;
+  }
+  body:has(.playing) {
+    display: block;
+    min-height: 0;
+    background: #fff;
+
+    > :not(main),
+    dialog,
+    .no-script,
+    .help,
+    .names,
+    .offer,
+    .notice,
+    .round-nav,
+    .screen-only,
+    .league:has(table) > section:first-child {
+      display: none;
+    }
+    .tool,
+    .stage {
+      display: block;
+      min-height: 0;
+      padding: 0;
+    }
+    .stage {
+      --color-line: #000;
+      --color-wheel: #fff;
+      --color-yellow: #ddd;
+      --color-ink: #000;
+      --name: 2rem;
+      background: #fff;
+      color: #000;
+      font-size: 0.8rem;
+    }
+    h1 {
+      font-size: 1.75rem;
+    }
+    .result {
+      font-size: 1rem;
+    }
+    .result strong {
+      color: inherit;
+    }
+    .detail {
+      margin: 0;
+    }
+    .bracket,
+    .print-only {
+      --rule: 1.5px;
+      display: block;
+      width: 100%;
+      padding: 1rem 0 0;
+      overflow: visible;
+    }
+    .rounds {
+      --gap: 1rem;
+    }
+    .round,
+    .round:not(.current) {
+      flex: 1 1 0;
+      max-width: 16rem;
+    }
+    .round > :is(h2, h3),
+    .below :is(h3, h4) {
+      margin-bottom: 0.4rem;
+      font-size: 1.1rem;
+    }
+    .part > h2,
+    .league h2 {
+      margin-bottom: 0.5rem;
+      font-size: 1.4rem;
+    }
+    .round li {
+      padding-block: 0.15rem;
+    }
+    .round ol:has(.below) {
+      min-height: 13rem;
+    }
+    .round .below {
+      top: calc(50% + 2.25rem);
+    }
+    .round li,
+    .league section:not(:has(table)),
+    tr {
+      break-inside: avoid;
+    }
+    .match {
+      font-size: 0.95rem;
+    }
+    .match .row {
+      min-height: 1.2rem;
+      padding: 0.05rem 0.35rem 0.1rem;
+    }
+    .match .open,
+    .match .tied {
+      font-size: 0.7rem;
+    }
+    /* En papel no hay cómo ver un nombre cortado */
+    .match .name {
+      overflow-wrap: anywhere;
+      white-space: normal;
+    }
+    .match .won {
+      print-color-adjust: exact;
+    }
+    /* Las llaves grandes se achican para que cada una quepa en una hoja, sin partir sus líneas */
+    [data-size="32"] {
+      zoom: 0.7;
+    }
+    [data-size="64"] {
+      zoom: 0.6;
+    }
+    /* Aquí cada nombre va en una línea: la primera ronda es más ancha, para que se lean completos */
+    [data-size="64"] .match .name {
+      white-space: nowrap;
+    }
+    [data-size="64"] :not(.part + .part) > .rounds > .round:first-child {
+      flex-grow: 2.6;
+      max-width: none;
+    }
+    [data-size="64"] .round li {
+      padding-block: 0.05rem;
+    }
+    [data-size="64"] .match .row {
+      min-height: 1rem;
+      padding-block: 0;
+      line-height: 1;
+    }
+    :is([data-size="32"], [data-size="64"]) .part + .part {
+      margin-top: 0;
+      padding-top: 0;
+      border: 0;
+      break-before: page;
+    }
+    .part {
+      break-inside: avoid;
+    }
+    .league {
+      display: block;
+    }
+    .league ol {
+      grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+      gap: 0.4rem;
+    }
+    .league tr {
+      border-bottom-width: 1px;
+    }
+    .league :is(th, td) {
+      padding: 0.15rem 0.4rem;
+    }
+    .league tbody th {
+      font-size: 1rem;
+    }
+    .schedule {
+      columns: 2;
+    }
+    .schedule section {
+      margin-bottom: 0.9rem;
     }
   }
 }

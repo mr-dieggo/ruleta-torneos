@@ -1,9 +1,13 @@
+import { render } from "preact";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
 import type { BracketText } from "../../i18n/ui";
 import {
   bracketSize,
   createDraw,
+  decodeLink,
+  decodeNew,
   dependents,
+  encodeLink,
   entrants,
   extraMatch,
   FORMATS,
@@ -24,18 +28,25 @@ import {
   type Result,
   type Tournament,
 } from "../../lib/bracket";
-import { cleanName } from "../../lib/names";
+import { NAMES_PREFIX } from "../../lib/link";
+import { cleanName, MAX_TEXT } from "../../lib/names";
 import { standings } from "../../lib/standings";
 import AddNames from "../shared/AddNames";
 import BigName from "../shared/BigName";
-import { EXAMPLE, fill, limitedValue, newId, readSaved, takeEarlyChoices } from "../shared/helpers";
+import { copyText, EXAMPLE, fill, limitedValue, newId, readSaved, takeEarlyChoices } from "../shared/helpers";
+import NoticeBox from "../shared/NoticeBox";
+import Offer from "../shared/Offer";
 import "../shared/tool.css";
 import Bracket, { roundName } from "./Bracket";
-import League from "./League";
+import League, { Schedule } from "./League";
 import ResultDialog from "./ResultDialog";
 import "./bracket-tool.css";
 
 const STORAGE_KEY = "bracket";
+/** Los datos compartidos van en el fragmento de la URL, que no llega al servidor. */
+const LINK_PREFIX = "#t=";
+/** Lo que cabe en un mensaje de Discord. Un enlace más largo se puede cortar al enviarlo. */
+const LONG_LINK = 2000;
 
 interface Player {
   id: number;
@@ -46,14 +57,18 @@ type State = Tournament<Player>;
 interface Notice {
   /** Cambia con cada aviso, para que se anuncie aunque el texto se repita. */
   id: number;
+  /** `file`: junto a los botones para compartir, exportar e importar. */
+  place: "main" | "file";
   text: string;
   /** Lo que había antes, para deshacer. */
   undo?: State;
+  copy?: string;
 }
 
 const EMPTY: State = { format: "single", players: [], pairing: "random", third: false, draw: null };
 
 const withIds = (names: string[]): Player[] => names.map((name) => ({ id: newId(), name }));
+const withoutIds = (state: State): Tournament => ({ ...state, players: state.players.map(({ name }) => name) });
 const isNamed = ({ name }: Player) => cleanName(name) !== "";
 
 function isDamaged(): boolean {
@@ -78,6 +93,8 @@ function places(draw: Draw | null): number[][] {
 export default function BracketTool({ t }: { t: BracketText }) {
   const [state, setState] = useState<State>(EMPTY);
   const [notice, setNoticeState] = useState<Notice | null>(null);
+  /** Torneo que trae un enlace o un archivo, a la espera de una decisión, o aviso de que está dañado. */
+  const [offer, setOffer] = useState<Tournament | "damaged" | null>(null);
   /** Partido que se está anotando. */
   const [editing, setEditing] = useState<number | null>(null);
   /** Ronda a la vista: en la liga, siempre; en una llave, en pantallas chicas. */
@@ -87,6 +104,10 @@ export default function BracketTool({ t }: { t: BracketText }) {
   const result = useRef<HTMLParagraphElement>(null);
   const bracket = useRef<HTMLDivElement>(null);
   const addInput = useRef<HTMLInputElement>(null);
+  const startButton = useRef<HTMLButtonElement>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
+  const offerBox = useRef<HTMLDivElement>(null);
+  const printed = useRef<HTMLDivElement>(null);
   const undoButton = useRef<HTMLButtonElement>(null);
   const list = useRef<HTMLUListElement>(null);
   /** Nombre que se está corrigiendo, como estaba antes. */
@@ -115,8 +136,10 @@ export default function BracketTool({ t }: { t: BracketText }) {
   );
 
   function setNotice(text: string | null, undo?: State) {
-    setNoticeState(text === null ? null : { id: newId(), text, undo });
+    setNoticeState(text === null ? null : { id: newId(), place: "main", text, undo });
   }
+
+  const setFileNotice = (text: string, copy?: string) => setNoticeState({ id: newId(), place: "file", text, copy });
 
   function put(next: State) {
     latest.current = next;
@@ -144,11 +167,71 @@ export default function BracketTool({ t }: { t: BracketText }) {
     setNotice(message);
   }
 
+  /** Revisa si la dirección trae un torneo o los nombres para uno nuevo. */
+  function readLink() {
+    const { hash, pathname, search } = location;
+    const isNew = hash.startsWith(NAMES_PREFIX);
+    if (!isNew && !hash.startsWith(LINK_PREFIX)) return;
+    // Sin el fragmento, recargar no vuelve a preguntar
+    history.replaceState(history.state, "", pathname + search);
+    const shared = isNew ? decodeNew(hash.slice(NAMES_PREFIX.length)) : decodeLink(hash.slice(LINK_PREFIX.length));
+    if (shared) receive(shared);
+    else setOffer("damaged");
+  }
+
+  /** Solo reemplaza el torneo actual sin preguntar si está vacío. Devuelve `false` si hay que decidir. */
+  function receive(shared: Tournament): boolean {
+    const now = latest.current;
+    const same = encodeLink(withoutIds(now)) === encodeLink(shared);
+    if ((same || (!now.players.some(isNamed) && !isDamaged())) && useShared(shared)) return true;
+    setOffer(shared);
+    return false;
+  }
+
+  /** Devuelve `false` si el torneo cambió en otra pestaña: hay que volver a decidir. */
+  function useShared(shared: Tournament): boolean {
+    const now = latest.current;
+    const undo = now.players.some(isNamed) && encodeLink(withoutIds(now)) !== encodeLink(shared) ? now : undefined;
+    if (!change({ ...shared, players: withIds(shared.players) }, t.linkUsed, undo)) return false;
+    setOffer(null);
+    setEditing(null);
+    if (shared.draw) setRound(currentRound(shared.draw));
+    return true;
+  }
+
+  const focusStage = () => requestAnimationFrame(() => (latest.current.draw ? bracket : startButton).current?.focus());
+
+  async function share() {
+    const link = location.origin + location.pathname + LINK_PREFIX + encodeLink(withoutIds(latest.current));
+    if (!(await copyText(link))) setFileNotice(t.copyByHand, link);
+    else setFileNotice(link.length > LONG_LINK ? t.linkLong : t.linkCopied);
+  }
+
+  function exportFile() {
+    const url = URL.createObjectURL(new Blob([serializeTournament(withoutIds(latest.current))], { type: "application/json" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = t.fileName;
+    link.click();
+    // La descarga puede empezar después del clic
+    setTimeout(() => URL.revokeObjectURL(url), 10_000);
+  }
+
+  async function importFile(file: File) {
+    const text = file.size > MAX_TEXT ? "" : await file.text().catch(() => "");
+    const read = readTournament(text);
+    if (!read || read.players.length === 0) return setFileNotice(fill(t.badFile, { size: MAX_TEXT / 1000 }));
+    setNotice(null);
+    if (receive(read)) focusStage();
+    else requestAnimationFrame(() => offerBox.current?.querySelector("button")?.focus());
+  }
+
   // Antes de que se vea, para que la página no salte
   useLayoutEffect(() => {
     const early = takeEarlyChoices();
     load();
     if (known.current === null) early.forEach((input) => input.click());
+    readLink();
   }, []);
 
   useEffect(() => {
@@ -157,15 +240,30 @@ export default function BracketTool({ t }: { t: BracketText }) {
       // Lo que se estaba anotando ya no vale: se avisa por qué se cerró
       load(document.querySelector("dialog[open]") ? t.changedElsewhere : null);
     };
+    // En la liga solo se ve una ronda: al imprimir van todas
+    const onPrint = () => {
+      const { draw, players } = latest.current;
+      if (draw?.format !== "league") return;
+      render(<Schedule t={t} draw={draw} names={players.map(({ name }) => cleanName(name))} />, printed.current!);
+    };
+    const onPrinted = () => render(null, printed.current!);
     addEventListener("storage", onStorage);
-    return () => removeEventListener("storage", onStorage);
+    addEventListener("hashchange", readLink);
+    addEventListener("beforeprint", onPrint);
+    addEventListener("afterprint", onPrinted);
+    return () => {
+      removeEventListener("storage", onStorage);
+      removeEventListener("hashchange", readLink);
+      removeEventListener("beforeprint", onPrint);
+      removeEventListener("afterprint", onPrinted);
+    };
   }, []);
 
   /** Un torneo dañado solo se reemplaza por otro con participantes. Devuelve `false` si se conservó. */
   function save(next: State): boolean {
     if (!next.players.some(isNamed) && isDamaged()) return false;
     try {
-      const text = serializeTournament({ ...next, players: next.players.map((player) => player.name) });
+      const text = serializeTournament(withoutIds(next));
       localStorage.setItem(STORAGE_KEY, text);
       known.current = text;
       setCanSave(true);
@@ -302,35 +400,42 @@ export default function BracketTool({ t }: { t: BracketText }) {
   const all = draw ? rounds(draw) : [];
   const pair = draw && editing !== null ? entrants(draw, editing) : null;
 
+  const main = notice?.place === "main" ? notice : null;
   const noticeBox = (
-    <div class="notice" role="status">
-      {notice && (
-        <>
-          <p key={notice.id}>{notice.text}</p>
-          {notice.undo && (
-            <button
-              type="button"
-              class="btn btn-line btn-small"
-              ref={undoButton}
-              onClick={() => {
-                const back = notice.undo!;
-                if (!change(back)) return;
-                if (back.draw) setRound(currentRound(back.draw));
-                requestAnimationFrame(() => (back.draw ? bracket : addInput).current?.focus());
-              }}
-            >
-              {t.undo}
-            </button>
-          )}
-        </>
-      )}
-    </div>
+    <NoticeBox
+      t={t}
+      notice={main}
+      undoButton={undoButton}
+      onUndo={
+        main?.undo &&
+        (() => {
+          const back = main.undo!;
+          if (!change(back)) return;
+          if (back.draw) setRound(currentRound(back.draw));
+          requestAnimationFrame(() => (back.draw ? bracket : addInput).current?.focus());
+        })
+      }
+    />
   );
 
   const Drawing = league ? League : Bracket;
 
   return (
     <div class={`tool bracket-tool ${draw ? "playing" : ""} ${league ? "is-league" : ""}`}>
+      <Offer
+        t={t}
+        box={offerBox}
+        text={offer && (offer === "damaged" ? offer : fill(t.linkOffer, { count: offer.players.length }))}
+        onUse={() => {
+          if (offer && offer !== "damaged") useShared(offer);
+          focusStage();
+        }}
+        onClose={() => {
+          setOffer(null);
+          focusStage();
+        }}
+      />
+
       <div class="stage floor-teal">
         <div class="stage-top">
           <h1>{t.heading}</h1>
@@ -338,7 +443,7 @@ export default function BracketTool({ t }: { t: BracketText }) {
         <p class="result" role="status" ref={result}>
           {resultText()}
         </p>
-        <p class="detail">{detailText()}</p>
+        <p class={first.length > 0 ? "detail" : "detail screen-only"}>{detailText()}</p>
         {draw ? (
           <>
             {noticeBox}
@@ -363,11 +468,18 @@ export default function BracketTool({ t }: { t: BracketText }) {
             </div>
           </>
         ) : (
-          <button type="button" class="btn btn-fill start" aria-disabled={!ready} onClick={start}>
+          <button type="button" class="btn btn-fill start" ref={startButton} aria-disabled={!ready} onClick={start}>
             {t.start}
           </button>
         )}
-        <div class="bracket" ref={bracket} role="region" aria-label={!draw ? t.preview : league ? t.calendar : t.bracket} tabIndex={0}>
+        <div
+          class="bracket"
+          ref={bracket}
+          data-size={draw && !league ? draw.slots.length : undefined}
+          role="region"
+          aria-label={!draw ? t.preview : league ? t.calendar : t.bracket}
+          tabIndex={0}
+        >
           {draw ? (
             <Drawing t={t} draw={draw} names={names} round={round} table={table} onOpen={setEditing} />
           ) : (
@@ -376,6 +488,7 @@ export default function BracketTool({ t }: { t: BracketText }) {
             </div>
           )}
         </div>
+        <div class="print-only" ref={printed} />
       </div>
 
       <section class="names floor-yellow" aria-labelledby="participantes-titulo">
@@ -559,6 +672,47 @@ export default function BracketTool({ t }: { t: BracketText }) {
           )}
         </div>
         {draw && <p id="cambiar-ayuda">{t.editHint}</p>}
+
+        <div class="actions">
+          {named.length > 0 && (
+            <button type="button" class="btn btn-line btn-small" onClick={share}>
+              {t.share}
+            </button>
+          )}
+          {draw && (
+            <button type="button" class="btn btn-line btn-small" onClick={() => print()}>
+              {t.print}
+            </button>
+          )}
+          {named.length > 0 && (
+            <button type="button" class="btn btn-line btn-small" onClick={exportFile}>
+              {t.exportFile}
+            </button>
+          )}
+          <button
+            type="button"
+            class="btn btn-line btn-small"
+            aria-describedby="importar-ayuda"
+            onClick={() => fileInput.current?.click()}
+          >
+            {t.importFile}
+          </button>
+        </div>
+        <p id="importar-ayuda">{t.importHint}</p>
+        <NoticeBox t={t} notice={notice?.place === "file" ? notice : null} />
+        <input
+          type="file"
+          hidden
+          ref={fileInput}
+          accept=".json,application/json"
+          onChange={(event) => {
+            const input = event.currentTarget;
+            const file = input.files?.[0];
+            if (file) void importFile(file);
+            // Permite elegir el mismo archivo otra vez
+            input.value = "";
+          }}
+        />
       </section>
 
       {draw && editing !== null && pair && pair[0] !== null && pair[1] !== null && (

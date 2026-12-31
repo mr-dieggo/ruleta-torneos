@@ -1,4 +1,4 @@
-import { entrants, rounds } from "../../lib/bracket";
+import { entrants, rounds, type Round } from "../../lib/bracket";
 import type { Standing } from "../../lib/standings";
 import { fill } from "../shared/helpers";
 import { roundName } from "./Bracket";
@@ -6,24 +6,47 @@ import Match, { type DrawProps } from "./Match";
 
 const COLUMNS = ["played", "won", "tied", "lost", "difference", "points"] as const;
 
+/** Todas las rondas, para imprimir. */
+export function Schedule(props: DrawProps) {
+  return (
+    <div class="league schedule">
+      {rounds(props.draw).map((games, i) => (
+        <section key={i}>
+          <h2>{roundName(props.t, props.draw, games)}</h2>
+          <Games {...props} games={games} />
+        </section>
+      ))}
+    </div>
+  );
+}
+
+function Games({ games, ...props }: DrawProps & { games: Round }) {
+  const { t, draw, names } = props;
+  const playing = new Set(games.matches.flatMap((match) => entrants(draw, match)));
+  const resting = draw.slots.find((player) => !playing.has(player));
+  return (
+    <>
+      <ol>
+        {games.matches.map((match) => (
+          <li key={match}>
+            <Match {...props} match={match} />
+          </li>
+        ))}
+      </ol>
+      {typeof resting === "number" && <p>{fill(t.resting, { name: names[resting]! })}</p>}
+    </>
+  );
+}
+
 /** Una ronda del calendario y la tabla de posiciones. La vista previa no lleva tabla. */
 export default function League({ round = 0, table, ...props }: DrawProps & { table?: Standing[] }) {
   const { t, draw, names } = props;
   const current = rounds(draw)[round]!;
-  const playing = new Set(current.matches.flatMap((match) => entrants(draw, match)));
-  const resting = draw.slots.find((player) => !playing.has(player));
   return (
     <div class="league">
       <section aria-labelledby="ronda-liga">
         <h2 id="ronda-liga">{roundName(t, draw, current)}</h2>
-        <ol>
-          {current.matches.map((match) => (
-            <li key={match}>
-              <Match {...props} match={match} />
-            </li>
-          ))}
-        </ol>
-        {typeof resting === "number" && <p>{fill(t.resting, { name: names[resting]! })}</p>}
+        <Games {...props} games={current} />
       </section>
       {table && (
         <section aria-labelledby="tabla-titulo">

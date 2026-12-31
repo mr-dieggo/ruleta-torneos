@@ -1,6 +1,8 @@
 ---
 import type { Lang } from "../i18n/routes";
+import { routes } from "../i18n/routes";
 import { ui } from "../i18n/ui";
+import { MAX_PLAYERS } from "../lib/bracket";
 import Layout from "../layouts/Layout.astro";
 import ToolHelp from "./ToolHelp.astro";
 import WheelTool from "./wheel/WheelTool";
@@ -15,6 +17,6 @@ const { site, wheelTool } = ui[lang];
 
 <Layout lang={lang} page="wheel" title={`${wheelTool.title} · ${site}`} description={wheelTool.description}>
   <noscript><p class="no-script">{wheelTool.noScript}</p></noscript>
-  <WheelTool client:load t={wheelTool} />
+  <WheelTool client:load t={wheelTool} brackets={{ url: routes.brackets[lang], max: MAX_PLAYERS }} />
   <ToolHelp lang={lang} tool="wheel" />
 </Layout>

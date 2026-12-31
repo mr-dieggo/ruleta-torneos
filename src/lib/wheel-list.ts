@@ -1,3 +1,4 @@
+import { fromCode, toCode } from "./link";
 import { cleanName, MAX_NAMES, MAX_TEXT } from "./names";
 
 export const MODES = ["normal", "elimination", "accumulation"] as const;
@@ -7,8 +8,6 @@ export const MAX_WEIGHT = 99;
 /** Resultados que se guardan; al pasar el tope se van los más antiguos. */
 export const MAX_HISTORY = 300;
 const MAX_WINS = 999_999;
-/** Tope del enlace, con holgura sobre la lista más larga posible. */
-const MAX_LINK = 60_000;
 
 export interface Entry {
   name: string;
@@ -80,6 +79,35 @@ export function restart<T extends Entry>(state: WheelState<T>): WheelState<T> {
   };
 }
 
+/**
+ * Los nombres para un torneo, en el orden en que salieron. En eliminación, mientras haya alguien
+ * fuera, van solo quienes ya no están en la ruleta, y quien queda al final cierra la lista. En lo
+ * demás cuenta todo el historial: quien salió varias veces va una sola vez, salvo que su nombre
+ * esté repetido en la lista.
+ */
+export function drawnOrder(state: WheelState): string[] {
+  const names = (items: readonly Entry[]) => items.map((item) => cleanName(item.name)).filter(Boolean);
+  const out = state.mode === "elimination" ? names(state.items.filter((item) => item.out)) : [];
+  if (out.length > 0) {
+    const order: string[] = [];
+    // Desde el último: antes puede haber resultados de otra vuelta o de otro modo
+    for (const name of [...state.history].reverse()) {
+      const found = out.indexOf(name);
+      if (found >= 0) order.unshift(...out.splice(found, 1));
+    }
+    const left = names(inWheel(state));
+    // Lo que sobra cambió de nombre después de salir: no se sabe su lugar, pero no se pierde
+    return [...order, ...out, ...(left.length === 1 ? left : [])];
+  }
+  const listed = names(state.items);
+  const seen = new Map<string, number>();
+  return state.history.filter((name) => {
+    const times = (seen.get(name) ?? 0) + 1;
+    seen.set(name, times);
+    return times <= Math.max(1, listed.filter((other) => other === name).length);
+  });
+}
+
 export function serializeState({ mode, weighted, items, history }: WheelState): string {
   return JSON.stringify({
     version: 2,
@@ -125,25 +153,16 @@ export function readState(text: string): WheelState | null {
 /** Solo la lista, los pesos y el modo: el enlace no lleva puntos, salidas ni historial. */
 export function encodeLink({ mode, weighted, items }: WheelState): string {
   const shared = items.map((item) => newEntry(item.name, weighted ? item.weight : 1));
-  const bytes = new TextEncoder().encode(serializeState({ mode, weighted, items: shared, history: [] }));
-  const binary = Array.from(bytes, (byte) => String.fromCharCode(byte)).join("");
-  return btoa(binary).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "");
+  return toCode(serializeState({ mode, weighted, items: shared, history: [] }));
 }
 
 /** Devuelve `null` si el enlace está cortado, dañado o no trae nombres. */
 export function decodeLink(code: string): WheelState | null {
-  if (code.length > MAX_LINK) return null;
-  try {
-    const binary = atob(code.replaceAll("-", "+").replaceAll("_", "/"));
-    const bytes = Uint8Array.from(binary, (char) => char.charCodeAt(0));
-    const state = readState(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
-    if (!state || state.items.length === 0) return null;
-    const { mode, weighted, items } = state;
-    // Con los pesos apagados, un peso distinto de 1 solo puede venir de un enlace alterado
-    return { mode, weighted, items: items.map((item) => newEntry(item.name, weighted ? item.weight : 1)), history: [] };
-  } catch {
-    return null;
-  }
+  const state = readState(fromCode(code) ?? "");
+  if (!state || state.items.length === 0) return null;
+  const { mode, weighted, items } = state;
+  // Con los pesos apagados, un peso distinto de 1 solo puede venir de un enlace alterado
+  return { mode, weighted, items: items.map((item) => newEntry(item.name, weighted ? item.weight : 1)), history: [] };
 }
 
 function isObject(value: unknown): value is Record<string, unknown> {

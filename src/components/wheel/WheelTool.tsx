@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import type { WheelText } from "../../i18n/ui";
 import { decodeText, parseList } from "../../lib/import-list";
+import { encodeNames, NAMES_PREFIX } from "../../lib/link";
 import { cleanName, cut, MAX_NAMES, MAX_TEXT } from "../../lib/names";
 import { randomIndex, randomInt, shuffle } from "../../lib/random";
 import {
@@ -16,6 +17,7 @@ import {
 } from "../../lib/wheel";
 import {
   decodeLink,
+  drawnOrder,
   encodeLink,
   findSame,
   hasProgress,
@@ -34,7 +36,9 @@ import {
 } from "../../lib/wheel-list";
 import AddNames from "../shared/AddNames";
 import BigName from "../shared/BigName";
-import { EXAMPLE, fill, limitedValue, newId, readSaved, takeEarlyChoices } from "../shared/helpers";
+import { copyText, EXAMPLE, fill, limitedValue, newId, readSaved, takeEarlyChoices } from "../shared/helpers";
+import NoticeBox from "../shared/NoticeBox";
+import Offer from "../shared/Offer";
 import "../shared/tool.css";
 import { playSpin, stopSound } from "./sound";
 import "./wheel-tool.css";
@@ -84,7 +88,13 @@ function isDamaged(): boolean {
   return saved !== null && readState(saved) === null;
 }
 
-export default function WheelTool({ t }: { t: WheelText }) {
+interface Props {
+  t: WheelText;
+  /** Página de los torneos y cuántos participantes caben. */
+  brackets: { url: string; max: number };
+}
+
+export default function WheelTool({ t, brackets }: Props) {
   const [state, setState] = useState<State>(EMPTY);
   const [turn, setTurn] = useState(0);
   const [phase, setPhase] = useState<Phase>("idle");
@@ -102,7 +112,6 @@ export default function WheelTool({ t }: { t: WheelText }) {
   const addInput = useRef<HTMLInputElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const undoButton = useRef<HTMLButtonElement>(null);
-  const copyField = useRef<HTMLTextAreaElement>(null);
   const list = useRef<HTMLUListElement>(null);
   const timer = useRef(0);
   /** El estado más reciente, también para lo que se registró en un dibujo anterior. */
@@ -133,6 +142,8 @@ export default function WheelTool({ t }: { t: WheelText }) {
   /** En eliminación, ya no quedan nombres entre los que sortear. */
   const finished = named.length >= 2 && playing.length < 2;
   const ready = playing.length >= 2;
+  /** Los resultados, por si se quieren llevar a un torneo. */
+  const drawn = useMemo(() => drawnOrder(state), [state]);
 
   function setNotice(text: string | null, extra?: Partial<Notice>) {
     setNoticeState(text === null ? null : { id: newId(), place: "names", text, ...extra });
@@ -207,10 +218,6 @@ export default function WheelTool({ t }: { t: WheelText }) {
       stopSound();
     };
   }, []);
-
-  useEffect(() => {
-    copyField.current?.select();
-  }, [notice]);
 
   /** Una lista dañada solo se reemplaza por otra con nombres. Devuelve `false` si se conservó. */
   function save(next: WheelState): boolean {
@@ -296,12 +303,8 @@ export default function WheelTool({ t }: { t: WheelText }) {
   }
 
   async function copy(text: string, message: string, place: Notice["place"]) {
-    try {
-      await navigator.clipboard.writeText(text);
-      setNotice(message, { place });
-    } catch {
-      setNotice(t.copyByHand, { place, copy: text });
-    }
+    if (await copyText(text)) setNotice(message, { place });
+    else setNotice(t.copyByHand, { place, copy: text });
   }
 
   function spin() {
@@ -380,63 +383,41 @@ export default function WheelTool({ t }: { t: WheelText }) {
     return winner && playing[0] ? `${t.last} ${shorten(cleanName(playing[0].name))}.` : null;
   }
 
-  const noticeAt = (place: Notice["place"]) => (
-    <div class="notice" role="status">
-      {notice?.place === place && (
-        <>
-          <p key={notice.id}>{notice.text}</p>
-          {notice.copy && <textarea ref={copyField} readOnly rows={3} aria-label={t.copyText} value={notice.copy} />}
-          {notice.undo && (
-            <button
-              type="button"
-              class="btn btn-line btn-small"
-              ref={undoButton}
-              disabled={locked}
-              onClick={() => {
-                change(notice.undo!);
-                (place === "names" ? addInput : spinButton).current?.focus();
-              }}
-            >
-              {t.undo}
-            </button>
-          )}
-        </>
-      )}
-    </div>
-  );
+  const noticeAt = (place: Notice["place"]) => {
+    const here = notice?.place === place ? notice : null;
+    const undo = here?.undo;
+    return (
+      <NoticeBox
+        t={t}
+        notice={here}
+        undoButton={undoButton}
+        disabled={locked}
+        onUndo={
+          undo &&
+          (() => {
+            change(undo);
+            (place === "names" ? addInput : spinButton).current?.focus();
+          })
+        }
+      />
+    );
+  };
 
   return (
     <div class="tool wheel-tool">
-      <div class="offer floor-yellow" role="status">
-        {offer && (
-          <>
-            <p>{offer === "damaged" ? t.linkDamaged : fill(t.linkOffer, { count: offer.items.length })}</p>
-            {offer !== "damaged" && (
-              <button
-                type="button"
-                class="btn btn-line btn-small"
-                disabled={locked}
-                onClick={() => {
-                  useShared(offer);
-                  spinButton.current?.focus();
-                }}
-              >
-                {t.linkUse}
-              </button>
-            )}
-            <button
-              type="button"
-              class="btn btn-line btn-small"
-              onClick={() => {
-                setOffer(null);
-                spinButton.current?.focus();
-              }}
-            >
-              {offer === "damaged" ? t.close : t.linkKeep}
-            </button>
-          </>
-        )}
-      </div>
+      <Offer
+        t={t}
+        text={offer && (offer === "damaged" ? offer : fill(t.linkOffer, { count: offer.items.length }))}
+        disabled={locked}
+        onUse={() => {
+          if (offer && offer !== "damaged") useShared(offer);
+          spinButton.current?.focus();
+        }}
+        onClose={() => {
+          setOffer(null);
+          spinButton.current?.focus();
+        }}
+      />
 
       <div class="stage floor-teal" ref={stage}>
         <div class="stage-top">
@@ -704,6 +685,15 @@ export default function WheelTool({ t }: { t: WheelText }) {
                 >
                   {t.copy}
                 </button>
+                {drawn.length >= 2 && (
+                  <a
+                    class="btn btn-line btn-small"
+                    href={brackets.url + NAMES_PREFIX + encodeNames(drawn.slice(0, brackets.max))}
+                    aria-describedby="torneo-ayuda"
+                  >
+                    {t.toBracket}
+                  </a>
+                )}
                 <button
                   type="button"
                   class="btn btn-line btn-small"
@@ -716,6 +706,11 @@ export default function WheelTool({ t }: { t: WheelText }) {
                   {t.clearHistory}
                 </button>
               </div>
+              {drawn.length >= 2 && (
+                <p id="torneo-ayuda">
+                  {t.toBracketHint} {drawn.length > brackets.max && fill(t.toBracketFull, { max: brackets.max })}
+                </p>
+              )}
               {history.length === MAX_HISTORY && <p>{fill(t.historyFull, { max: MAX_HISTORY })}</p>}
               <ol reversed>
                 {history.map((name, i) => (

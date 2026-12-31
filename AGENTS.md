@@ -52,7 +52,10 @@ Una ruta publicada no se cambia sin redirección.
   `randomInt`, `randomIndex` o `shuffle`, de `random.ts`. `wheel-list.ts` valida la
   lista de la ruleta, venga del navegador o de un enlace. `bracket.ts` arma los
   partidos de los tres formatos (simple, doble y liga), borra los resultados que dejan
-  de valer y valida el torneo guardado. `standings.ts` ordena la tabla de la liga.
+  de valer y valida el torneo, venga del navegador, de un enlace o de un archivo.
+  `standings.ts` ordena la tabla de la liga. `link.ts` pasa los datos a la dirección y
+  de vuelta: `#w=` una ruleta, `#t=` un torneo y `#n=` los nombres que la ruleta lleva a
+  un torneo nuevo. Es lo único que une las dos herramientas.
 - `src/components/wheel/` y `src/components/brackets/`: la ruleta y los torneos, en
   Preact, con su CSS. Reciben los textos como propiedad para no cargar los de todo el
   sitio. Lo que comparten está en `src/components/shared/`.

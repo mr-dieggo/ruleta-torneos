@@ -16,6 +16,28 @@
     position: absolute;
   }
 
+  /* Lo que trae un enlace compartido o un archivo */
+  .offer {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem 1rem;
+    padding: 1rem var(--gutter);
+    border-bottom: var(--stroke) solid var(--color-line);
+    font-weight: 700;
+
+    p {
+      margin-right: auto;
+    }
+  }
+  /* Vacíos no ocupan lugar, pero siguen ahí para que se anuncie lo que aparezca */
+  .offer:empty {
+    position: absolute;
+    padding: 0;
+    border: 0;
+  }
+
   /* La cancha: título, resultado y lo que se juega */
   .stage {
     /* Alto del nombre que salió */

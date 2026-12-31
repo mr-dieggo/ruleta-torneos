@@ -2,7 +2,10 @@ import { describe, expect, it } from "vitest";
 import {
   bracketSize,
   createDraw,
+  decodeLink,
+  decodeNew,
   dependents,
+  encodeLink,
   entrants,
   isBye,
   isPlayable,
@@ -23,6 +26,7 @@ import {
   type Side,
   type Tournament,
 } from "./bracket";
+import { encodeNames, toCode } from "./link";
 import { randomInt } from "./random";
 
 const sizes = Array.from({ length: MAX_PLAYERS - 1 }, (_, i) => i + 2);
@@ -360,8 +364,45 @@ describe("liga", () => {
   it("la liga más grande cabe en lo que se puede guardar", () => {
     const players = Array.from({ length: MAX_PLAYERS }, () => "ñ".repeat(60));
     const empty = make("league", MAX_PLAYERS, "random");
-    const draw: Draw = { ...empty, results: empty.results.map(() => ({ winner: 1, score: [998, 999] })) };
+    const draw: Draw = { ...empty, results: empty.results.map(() => ({ winner: null, score: [999, 999] })) };
     const saved: Tournament = { format: "league", players, pairing: "random", third: false, draw };
     expect(readTournament(serializeTournament(saved))).toEqual(saved);
+  });
+});
+
+describe("compartir", () => {
+  it.each(["single", "double", "league"] as const)("un torneo %s llega igual, con sus resultados", (format) => {
+    const draw = playAll(make(format, 5));
+    const shared: Tournament = { format, players: ["Ñandú", "José", "山田", "👩‍👩‍👧", "Ana"], pairing: "seeds", third: false, draw };
+    expect(decodeLink(encodeLink(shared))).toEqual(shared);
+    expect(decodeLink(encodeLink({ ...shared, draw: null }))).toEqual({ ...shared, draw: null });
+  });
+
+  it("el torneo más grande cabe en un enlace", () => {
+    const players = Array.from({ length: MAX_PLAYERS }, () => "😀".repeat(60));
+    const empty = make("league", MAX_PLAYERS, "random");
+    const draw: Draw = { ...empty, results: empty.results.map(() => ({ winner: null, score: [999, 999] })) };
+    const shared: Tournament = { format: "league", players, pairing: "random", third: false, draw };
+    expect(decodeLink(encodeLink(shared))).toEqual(shared);
+  });
+
+  it("rechaza un enlace cortado, dañado o sin participantes", () => {
+    const shared: Tournament = { format: "single", players: ["Ana", "Benja"], pairing: "list", third: false, draw: null };
+    const code = encodeLink(shared);
+    for (const bad of ["", "%%%", code.slice(0, -9), toCode("{}"), toCode("null"), encodeLink({ ...shared, players: [] })]) {
+      expect(decodeLink(bad)).toBeNull();
+    }
+  });
+
+  it("los nombres de la ruleta arman un torneo por empezar, en ese orden y con tope", () => {
+    expect(decodeNew(encodeNames(["Cata", "Ana"]))).toEqual({
+      format: "single",
+      players: ["Cata", "Ana"],
+      pairing: "list",
+      third: false,
+      draw: null,
+    });
+    expect(decodeNew(encodeNames(Array.from({ length: 100 }, (_, i) => `N${i}`)))!.players).toHaveLength(MAX_PLAYERS);
+    for (const bad of ["", "%%%", encodeNames(["", " "])]) expect(decodeNew(bad)).toBeNull();
   });
 });

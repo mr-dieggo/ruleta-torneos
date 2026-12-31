@@ -15,10 +15,10 @@ const { site, bracketTool } = ui[lang];
 
 <Layout lang={lang} page="brackets" title={`${bracketTool.title} · ${site}`} description={bracketTool.description}>
   <noscript><p class="no-script">{bracketTool.noScript}</p></noscript>
-  {/* Con un torneo guardado, la herramienta espera oculta hasta leerlo: así la página no salta */}
+  {/* Con un torneo guardado o uno que llega por enlace, la herramienta espera oculta hasta leerlo: así la página no salta */}
   <script is:inline>
     try {
-      if (localStorage.getItem("bracket")) document.documentElement.dataset.saved = "";
+      if (/^#[tn]=/.test(location.hash) || localStorage.getItem("bracket")) document.documentElement.dataset.saved = "";
     } catch {}
   </script>
   <BracketTool client:load t={bracketTool} />
