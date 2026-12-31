@@ -1,4 +1,7 @@
+import type { Mode } from "../lib/wheel-list";
 import type { Lang, Tool } from "./routes";
+
+type ModeText = Record<Mode, { name: string; text: string }>;
 
 interface ToolText {
   name: string;
@@ -43,6 +46,43 @@ export interface WheelText {
   full: string;
   tooLong: string;
   damaged: string;
+  mode: string;
+  modes: ModeText;
+  /** Va justo antes del último nombre que queda, en eliminación. */
+  last: string;
+  allOut: string;
+  left: string;
+  points: string;
+  out: string;
+  restart: string;
+  allBack: string;
+  pointsCleared: string;
+  useWeights: string;
+  weightHint: string;
+  weightLabel: string;
+  soundOn: string;
+  soundOff: string;
+  importFile: string;
+  importHint: string;
+  imported: string;
+  badFile: string;
+  emptyFile: string;
+  share: string;
+  linkCopied: string;
+  linkOffer: string;
+  linkUse: string;
+  linkKeep: string;
+  linkUsed: string;
+  linkDamaged: string;
+  close: string;
+  copyByHand: string;
+  copyText: string;
+  history: string;
+  copy: string;
+  historyCopied: string;
+  clearHistory: string;
+  historyCleared: string;
+  historyFull: string;
   unsaved: string;
 }
 
@@ -69,6 +109,20 @@ interface Text {
   notFound: { title: string; heading: string; lead: string; back: string };
 }
 
+/** Los mismos textos en la portada y en la herramienta. */
+const modes: Record<Lang, ModeText> = {
+  es: {
+    normal: { name: "Normal", text: "Sigue en la ruleta y puede volver a salir." },
+    elimination: { name: "Eliminación", text: "Sale de la ruleta hasta que quede uno." },
+    accumulation: { name: "Acumulación", text: "Suma un punto cada vez que gana." },
+  },
+  en: {
+    normal: { name: "Normal", text: "Stays on the wheel and can come up again." },
+    elimination: { name: "Elimination", text: "Leaves the wheel until only one is left." },
+    accumulation: { name: "Accumulation", text: "Scores a point with every win." },
+  },
+};
+
 /** Todos los textos visibles. Las dos versiones dicen lo mismo. */
 export const ui: Record<Lang, Text> = {
   es: {
@@ -93,13 +147,8 @@ export const ui: Record<Lang, Text> = {
         name: "Ruleta",
         open: "Abrir ruleta",
         see: "Ver la ruleta",
-        status: "Por ahora solo tiene el modo normal, sin pesos.",
         lead: "Escribe los nombres, gira y listo. Elige qué pasa con quien sale:",
-        items: [
-          { name: "Normal", text: "Sigue en la ruleta y puede volver a salir." },
-          { name: "Eliminación", text: "Sale de la ruleta hasta que quede uno." },
-          { name: "Acumulación", text: "Suma un punto cada vez que gana." },
-        ],
+        items: Object.values(modes.es),
         note: "¿Alguien con más opciones? Dale más peso y ocupará más espacio.",
         drawing:
           "Una ruleta con sectores de distinto tamaño. El de Benja es el más grande y el de Nico está vacío porque ya salió.",
@@ -148,6 +197,42 @@ export const ui: Record<Lang, Text> = {
       full: "Caben {max} nombres. No se agregaron: {count}.",
       tooLong: "Ese texto es demasiado largo para pegarlo aquí.",
       damaged: "La lista guardada está dañada y no se pudo leer. Sigue ahí hasta que escribas una nueva.",
+      mode: "Qué pasa con quien sale",
+      modes: modes.es,
+      last: "Solo queda",
+      allOut: "Ya salieron todos.",
+      left: "Quedan {count} en la ruleta.",
+      points: "Puntos de {name}: {count}.",
+      out: "Ya salió",
+      restart: "Volver a empezar",
+      allBack: "Todos vuelven a la ruleta.",
+      pointsCleared: "Puntos en cero.",
+      useWeights: "Usar pesos",
+      weightHint: "De 1 a {max}. Con peso 2 se tiene el doble de opciones que con peso 1.",
+      weightLabel: "Peso de {name}",
+      soundOn: "Activar sonido",
+      soundOff: "Quitar sonido",
+      importFile: "Importar",
+      importHint: "Importa un .txt con un nombre por línea, o un .csv con el nombre y, si quieres, el peso.",
+      imported: "Nombres importados: {count}.",
+      badFile: "No se pudo leer. Tiene que ser un archivo de texto o CSV de hasta {size} KB.",
+      emptyFile: "Ese archivo no trae nombres.",
+      share: "Compartir",
+      linkCopied: "Enlace copiado. Quien lo abra verá estos nombres.",
+      linkOffer: "Este enlace trae otra lista. Nombres: {count}. ¿La usas en lugar de la tuya?",
+      linkUse: "Usar la del enlace",
+      linkKeep: "Seguir con la mía",
+      linkUsed: "Lista del enlace cargada.",
+      linkDamaged: "El enlace está cortado o dañado y no se pudo leer. Tu lista sigue igual.",
+      close: "Cerrar",
+      copyByHand: "Tu navegador no deja copiar desde aquí. Copia este texto:",
+      copyText: "Texto para copiar",
+      history: "Historial",
+      copy: "Copiar",
+      historyCopied: "Historial copiado, en el orden en que salieron.",
+      clearHistory: "Borrar historial",
+      historyCleared: "Historial borrado.",
+      historyFull: "Se guardan los últimos {max} resultados.",
       unsaved: "Tu navegador no deja guardar la lista: se perderá al cerrar esta página.",
     },
     privacy: "Sin cuentas ni servidor. Lo que creas queda en tu navegador.",
@@ -181,13 +266,8 @@ export const ui: Record<Lang, Text> = {
         name: "Wheel",
         open: "Open the wheel",
         see: "See the wheel",
-        status: "For now it only has the normal mode, without weights.",
         lead: "Type the names, spin and you’re done. Choose what happens to whoever comes up:",
-        items: [
-          { name: "Normal", text: "Stays on the wheel and can come up again." },
-          { name: "Elimination", text: "Leaves the wheel until only one is left." },
-          { name: "Accumulation", text: "Scores a point with every win." },
-        ],
+        items: Object.values(modes.en),
         note: "Someone deserves better odds? Give them more weight and they take up more space.",
         drawing:
           "A wheel with sectors of different sizes. Benja’s is the largest and Nico’s is empty because that name already came up.",
@@ -236,6 +316,42 @@ export const ui: Record<Lang, Text> = {
       full: "The wheel holds {max} names. Not added: {count}.",
       tooLong: "That text is too long to paste here.",
       damaged: "The saved list is damaged and can’t be read. It stays there until you write a new one.",
+      mode: "What happens to whoever comes up",
+      modes: modes.en,
+      last: "Only one left:",
+      allOut: "Everyone has come up.",
+      left: "{count} left on the wheel.",
+      points: "Points for {name}: {count}.",
+      out: "Already out",
+      restart: "Start over",
+      allBack: "Everyone is back on the wheel.",
+      pointsCleared: "Points back to zero.",
+      useWeights: "Use weights",
+      weightHint: "From 1 to {max}. Weight 2 has twice the chances of weight 1.",
+      weightLabel: "Weight for {name}",
+      soundOn: "Turn sound on",
+      soundOff: "Turn sound off",
+      importFile: "Import",
+      importHint: "Import a .txt with one name per line, or a .csv with the name and, if you like, the weight.",
+      imported: "Names imported: {count}.",
+      badFile: "It couldn’t be read. It has to be a text or CSV file of up to {size} KB.",
+      emptyFile: "That file has no names.",
+      share: "Share",
+      linkCopied: "Link copied. Whoever opens it will see these names.",
+      linkOffer: "This link has another list. Names: {count}. Use it instead of yours?",
+      linkUse: "Use the one in the link",
+      linkKeep: "Keep mine",
+      linkUsed: "List from the link loaded.",
+      linkDamaged: "The link is cut off or damaged and can’t be read. Your list hasn’t changed.",
+      close: "Close",
+      copyByHand: "Your browser won’t let this page copy. Copy this text:",
+      copyText: "Text to copy",
+      history: "History",
+      copy: "Copy",
+      historyCopied: "History copied, in the order they came up.",
+      clearHistory: "Delete history",
+      historyCleared: "History deleted.",
+      historyFull: "The last {max} results are kept.",
       unsaved: "Your browser won’t let the list be saved: it will be lost when you close this page.",
     },
     privacy: "No accounts, no server. What you create stays in your browser.",

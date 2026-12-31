@@ -1,5 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { labelSize, labelTurn, labelWidth, landingTurn, POINTER, pointAt, sectorAt, sectorPath, sectors } from "./wheel";
+import {
+  labelSize,
+  labelTurn,
+  labelWidth,
+  landingTurn,
+  pointAt,
+  POINTER,
+  sectorAt,
+  sectorPath,
+  sectors,
+  spinTime,
+  tickTimes,
+} from "./wheel";
 
 describe("sectors", () => {
   it("cubre la vuelta completa sin huecos ni solapes", () => {
@@ -85,5 +97,36 @@ describe("tamaño de los nombres", () => {
     expect(labelWidth("iiii")).toBeLessThan(labelWidth("WWWW"));
     expect(labelWidth("WWWW")).toBeLessThan(labelWidth("山田太郎"));
     expect(labelWidth("山田太郎")).toBeLessThan(labelWidth("🎲🎲🎲🎲"));
+  });
+});
+
+describe("sonido del giro", () => {
+  it("la curva parte en 0, termina en 1 y nunca retrocede", () => {
+    const steps = Array.from({ length: 101 }, (_, i) => spinTime(i / 100));
+    expect(steps[0]).toBeCloseTo(0, 3);
+    expect(steps[100]).toBeCloseTo(1, 3);
+    for (let i = 1; i < steps.length; i++) expect(steps[i]!).toBeGreaterThanOrEqual(steps[i - 1]!);
+  });
+
+  it("suena una vez por cada línea que pasa por la flecha", () => {
+    const list = sectors([1, 1, 1, 1]);
+    // Una vuelta exacta cruza las cuatro líneas
+    expect(tickTimes(list, 10, 370, 4000, 0)).toHaveLength(4);
+  });
+
+  it("no se salta los sectores muy finos", () => {
+    const list = sectors([99, 1]);
+    const to = landingTurn(list[0]!, 0, 6, 0.5);
+    // Seis vueltas y algo más, con dos líneas por vuelta
+    expect(tickTimes(list, 0, to, 4500, 0).length).toBeGreaterThanOrEqual(12);
+    // Las dos líneas del sector fino pasan casi juntas: suena una vez por vuelta
+    expect(tickTimes(list, 0, to, 4500).length).toBeGreaterThanOrEqual(6);
+  });
+
+  it("con muchos nombres no suena más seguido que la separación mínima", () => {
+    const list = sectors(new Array<number>(100).fill(1));
+    const times = tickTimes(list, 0, 2300, 4500);
+    expect(times.length).toBeGreaterThan(20);
+    for (let i = 1; i < times.length; i++) expect(times[i]! - times[i - 1]!).toBeGreaterThanOrEqual(50);
   });
 });

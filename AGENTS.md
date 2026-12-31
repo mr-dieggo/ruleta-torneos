@@ -50,7 +50,8 @@ Una ruta publicada no se cambia sin redirección.
   (`ready`). Al publicar una, cámbiala a `true` y la portada enlaza a su página.
 - `src/i18n/ui.ts`: todos los textos visibles.
 - `src/lib/`: lógica sin interfaz, con sus tests al lado. Todo sorteo usa
-  `randomInt` o `shuffle`, de `random.ts`.
+  `randomInt`, `randomIndex` o `shuffle`, de `random.ts`. `wheel-list.ts` valida la
+  lista de la ruleta, venga del navegador o de un enlace.
 - `src/components/wheel/`: la ruleta, en Preact, con su CSS. Recibe los textos como
   propiedad para no cargar los de todo el sitio.
 - `src/layouts/Layout.astro`: marco común y tema claro u oscuro.

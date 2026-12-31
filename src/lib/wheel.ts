@@ -81,3 +81,35 @@ export function labelSize(sector: Sector, width: number, radius: number): number
   const byWidth = (radius * 0.74) / width;
   return round(Math.min(radius * 0.16, byHeight, byWidth));
 }
+
+/** Curva del giro, igual que `cubic-bezier()` en CSS: parte rápido y se frena de a poco. */
+export const SPIN_EASE = [0.12, 0.7, 0.1, 1] as const;
+
+/** Fracción del tiempo, de 0 a 1, en que el giro lleva el avance `progress`. */
+export function spinTime(progress: number): number {
+  const [x1, y1, x2, y2] = SPIN_EASE;
+  const curve = (a: number, b: number, s: number) => 3 * a * s * (1 - s) ** 2 + 3 * b * s ** 2 * (1 - s) + s ** 3;
+  let low = 0;
+  let high = 1;
+  for (let i = 0; i < 24; i++) {
+    const middle = (low + high) / 2;
+    if (curve(y1, y2, middle) < progress) low = middle;
+    else high = middle;
+  }
+  return curve(x1, x2, (low + high) / 2);
+}
+
+/** Momentos, en ms, en que una línea pasa por la flecha, separados al menos por `gap`. */
+export function tickTimes(list: readonly Sector[], from: number, to: number, ms: number, gap = 50): number[] {
+  const crossings: number[] = [];
+  for (const { start } of list) {
+    const ahead = (((POINTER - start - from) % 360) + 360) % 360;
+    for (let turn = ahead || 360; turn <= to - from; turn += 360) crossings.push(turn / (to - from));
+  }
+  const times: number[] = [];
+  for (const progress of crossings.sort((a, b) => a - b)) {
+    const time = spinTime(progress) * ms;
+    if (time - (times.at(-1) ?? -gap) >= gap) times.push(time);
+  }
+  return times;
+}

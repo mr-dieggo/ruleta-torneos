@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { randomInt, shuffle } from "./random";
+import { randomIndex, randomInt, shuffle } from "./random";
 
 /** Entrega los valores dados, en orden. */
 function fixed(...values: number[]) {
@@ -30,6 +30,27 @@ describe("randomInt", () => {
   it("rechaza rangos sin sentido", () => {
     for (const max of [0, -1, 1.5, NaN, 2 ** 32 + 1]) expect(() => randomInt(max)).toThrow(RangeError);
     expect(randomInt(1)).toBe(0);
+  });
+});
+
+describe("randomIndex", () => {
+  it("da a cada opción tantos sorteos como su peso", () => {
+    const weights = [3, 1, 2];
+    const drawn = [0, 1, 2, 3, 4, 5].map((value) => randomIndex(weights, fixed(value)));
+    expect(drawn).toEqual([0, 0, 0, 1, 2, 2]);
+  });
+
+  it("sin pesos, todos tienen la misma opción", () => {
+    expect([0, 1, 2].map((value) => randomIndex([1, 1, 1], fixed(value)))).toEqual([0, 1, 2]);
+  });
+
+  it("con pesos, sale según la proporción", () => {
+    const draws = 60_000;
+    const counts = [0, 0, 0];
+    for (let i = 0; i < draws; i++) counts[randomIndex([1, 2, 7])]!++;
+    const chi2 = [0.1, 0.2, 0.7].reduce((sum, p, i) => sum + (counts[i]! - draws * p) ** 2 / (draws * p), 0);
+    // Con 2 grados de libertad, superar 33 por azar ocurre menos de 1 vez en 10 millones
+    expect(chi2).toBeLessThan(33);
   });
 });
 
