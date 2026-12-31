@@ -34,7 +34,7 @@ import {
 } from "../../lib/wheel-list";
 import AddNames from "../shared/AddNames";
 import BigName from "../shared/BigName";
-import { EXAMPLE, fill, limitedValue, newId, readSaved } from "../shared/helpers";
+import { EXAMPLE, fill, limitedValue, newId, readSaved, takeEarlyChoices } from "../shared/helpers";
 import "../shared/tool.css";
 import { playSpin, stopSound } from "./sound";
 import "./wheel-tool.css";
@@ -184,7 +184,9 @@ export default function WheelTool({ t }: { t: WheelText }) {
   }
 
   useEffect(() => {
+    const early = takeEarlyChoices();
     load();
+    if (known.current === null) early.forEach((input) => input.click());
     readLink();
     setSound(readSaved(SOUND_KEY) === "1");
     setCanExpand(document.fullscreenEnabled === true);

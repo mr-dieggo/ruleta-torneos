@@ -22,6 +22,17 @@ export function limitedValue(event: TargetedInputEvent<HTMLInputElement>): strin
   return input.value;
 }
 
+/**
+ * Las opciones que se marcaron antes de que cargara la herramienta. Las deja como estaban
+ * dibujadas, para que lo marcado y el estado no se contradigan.
+ */
+export function takeEarlyChoices(): HTMLInputElement[] {
+  const inputs = [...document.querySelectorAll<HTMLInputElement>(".names :is([type=radio], [type=checkbox])")];
+  const early = inputs.filter((input) => input.checked && !input.defaultChecked);
+  for (const input of inputs) input.checked = input.defaultChecked;
+  return early;
+}
+
 export function readSaved(key: string): string | null {
   try {
     return localStorage.getItem(key);

@@ -5,7 +5,10 @@ import {
   createDraw,
   dependents,
   entrants,
+  extraMatch,
+  FORMATS,
   isBye,
+  isPlayable,
   MAX_PLAYERS,
   MIN_PLAYERS,
   MIN_THIRD,
@@ -22,11 +25,13 @@ import {
   type Tournament,
 } from "../../lib/bracket";
 import { cleanName } from "../../lib/names";
+import { standings } from "../../lib/standings";
 import AddNames from "../shared/AddNames";
 import BigName from "../shared/BigName";
-import { EXAMPLE, fill, limitedValue, newId, readSaved } from "../shared/helpers";
+import { EXAMPLE, fill, limitedValue, newId, readSaved, takeEarlyChoices } from "../shared/helpers";
 import "../shared/tool.css";
 import Bracket, { roundName } from "./Bracket";
+import League from "./League";
 import ResultDialog from "./ResultDialog";
 import "./bracket-tool.css";
 
@@ -46,7 +51,7 @@ interface Notice {
   undo?: State;
 }
 
-const EMPTY: State = { players: [], pairing: "random", third: false, draw: null };
+const EMPTY: State = { format: "single", players: [], pairing: "random", third: false, draw: null };
 
 const withIds = (names: string[]): Player[] => names.map((name) => ({ id: newId(), name }));
 const isNamed = ({ name }: Player) => cleanName(name) !== "";
@@ -56,11 +61,18 @@ function isDamaged(): boolean {
   return saved !== null && readTournament(saved) === null;
 }
 
-/** La primera ronda en la que falta algún resultado o, si ya se jugó todo, la final. */
+/** La primera ronda con un partido que se puede jugar o, si ya se jugó todo, la última. */
 function currentRound(draw: Draw): number {
   const list = rounds(draw);
-  const open = list.findIndex((matches) => matches.some((match) => !draw.results[match] && !isBye(draw, match)));
+  const open = list.findIndex(({ matches }) => matches.some((match) => !draw.results[match] && isPlayable(draw, match)));
   return open < 0 ? list.length - 1 : open;
+}
+
+/** Quiénes quedaron en el primer, segundo y tercer lugar. En la liga puede haber más de uno. */
+function places(draw: Draw | null): number[][] {
+  if (draw?.format !== "league") return (draw ? podium(draw) : [null, null, null]).map((player) => (player === null ? [] : [player]));
+  const table = pending(draw) === 0 ? standings(draw) : [];
+  return [1, 2, 3].map((place) => table.filter((row) => row.place === place).map(({ player }) => player));
 }
 
 export default function BracketTool({ t }: { t: BracketText }) {
@@ -68,7 +80,7 @@ export default function BracketTool({ t }: { t: BracketText }) {
   const [notice, setNoticeState] = useState<Notice | null>(null);
   /** Partido que se está anotando. */
   const [editing, setEditing] = useState<number | null>(null);
-  /** Ronda a la vista en pantallas chicas. */
+  /** Ronda a la vista: en la liga, siempre; en una llave, en pantallas chicas. */
   const [round, setRound] = useState(0);
   const [canSave, setCanSave] = useState(true);
 
@@ -84,17 +96,22 @@ export default function BracketTool({ t }: { t: BracketText }) {
   /** Lo último que esta pestaña leyó o guardó. Si lo guardado es distinto, lo cambió otra. */
   const known = useRef<string | null>(null);
 
-  const { players, pairing, third, draw } = state;
+  const { format, players, third, draw } = state;
+  const league = format === "league";
+  // En una liga juegan todos contra todos: no hay a quién separar
+  const pairings = league ? PAIRINGS.filter((value) => value !== "seeds") : PAIRINGS;
+  const pairing = league && state.pairing === "seeds" ? "list" : state.pairing;
   const named = players.filter(isNamed);
   const names = (draw ? players : named).map((player) => cleanName(player.name));
   const ready = named.length >= MIN_PLAYERS;
-  const [first, second, thirdPlace] = draw ? podium(draw) : [null, null, null];
+  const [first, second, thirdPlace] = useMemo(() => places(draw), [draw]) as [number[], number[], number[]];
+  const table = useMemo(() => (draw && league ? standings(draw) : undefined), [draw]);
 
   /** La llave antes de empezar. Si se sortea, solo muestra su forma. */
   const secret = !ready || pairing === "random";
   const preview = useMemo(
-    () => (draw ? null : createDraw(ready ? named.length : MIN_THIRD, secret ? "list" : pairing, third)),
-    [draw, named.length, pairing, third],
+    () => (draw ? null : createDraw(ready ? named.length : MIN_THIRD, { format, pairing: secret ? "list" : pairing, third })),
+    [draw, named.length, format, pairing, third],
   );
 
   function setNotice(text: string | null, undo?: State) {
@@ -128,7 +145,11 @@ export default function BracketTool({ t }: { t: BracketText }) {
   }
 
   // Antes de que se vea, para que la página no salte
-  useLayoutEffect(() => load(), []);
+  useLayoutEffect(() => {
+    const early = takeEarlyChoices();
+    load();
+    if (known.current === null) early.forEach((input) => input.click());
+  }, []);
 
   useEffect(() => {
     const onStorage = (event: StorageEvent) => {
@@ -192,7 +213,7 @@ export default function BracketTool({ t }: { t: BracketText }) {
   }
 
   /** Cambia cómo se arma la llave. Si había algo que deshacer, se conserva. */
-  function changeSetting(next: Partial<Pick<State, "pairing" | "third">>) {
+  function changeSetting(next: Partial<Pick<State, "format" | "pairing" | "third">>) {
     change(next, notice?.undo ? notice.text : null, notice?.undo);
   }
 
@@ -220,7 +241,7 @@ export default function BracketTool({ t }: { t: BracketText }) {
 
   function start() {
     if (!ready) return;
-    const next = createDraw(named.length, pairing, third);
+    const next = createDraw(named.length, { format, pairing, third });
     if (!change({ players: named, draw: next })) return;
     setRound(currentRound(next));
     requestAnimationFrame(() => bracket.current?.focus());
@@ -238,40 +259,47 @@ export default function BracketTool({ t }: { t: BracketText }) {
     const cleared = value?.winner === draw.results[match]?.winner ? 0 : dependents(draw, match).length;
     const next = setResult(draw, match, value);
     const saved = change({ draw: next }, cleared > 0 ? fill(t.resultsCleared, { count: cleared }) : null, cleared > 0 ? state : undefined);
-    if (saved && podium(next)[0] !== null && podium(next)[0] !== first) {
+    if (saved && places(next)[0]!.length > 0 && first.length === 0) {
       requestAnimationFrame(() => result.current?.scrollIntoView({ block: "center" }));
     }
   }
 
+  const join = (some: number[]) => some.map((player) => names[player]).join(", ");
+
   function resultText() {
-    if (first !== null) return [`${t.champion} `, <BigName name={names[first]!} />];
+    if (first.length === 1) return [`${t.champion} `, <BigName name={names[first[0]!]!} />];
+    if (first.length > 1) return fill(t.shared, { names: join(first) });
     if (draw) return fill(t.left, { count: pending(draw) });
     if (!ready) return t.needTwo;
-    return fill(t.ready, { count: named.length - 1 + (third && named.length >= MIN_THIRD ? 1 : 0) });
+    const count = pending(preview!);
+    // El segundo partido de la gran final se juega solo si hace falta
+    return fill(t.ready, { count: format === "double" ? `${count}–${count + 1}` : count });
   }
 
   function detailText(): string {
     if (!draw) {
+      if (league) return ready ? fill(t.roundCount, { count: rounds(preview!).length }) : "";
       const byes = ready ? bracketSize(named.length) - named.length : 0;
       return byes > 0 ? fill(t.byes, { count: byes }) : "";
     }
-    if (second === null) return t.hint;
-    const places = [fill(t.second, { name: names[second]! })];
-    if (thirdPlace !== null) places.push(fill(t.thirdPlace, { name: names[thirdPlace]! }));
-    else if (thirdMatch(draw) !== null) places.push(fill(t.left, { count: pending(draw) }));
-    return places.join(" ");
+    if (first.length === 0) return t.hint;
+    const text: string[] = [];
+    if (second.length > 0) text.push(fill(t.second, { name: join(second) }));
+    if (thirdPlace.length > 0) text.push(fill(t.thirdPlace, { name: join(thirdPlace) }));
+    else if (thirdMatch(draw) !== null) text.push(fill(t.left, { count: pending(draw) }));
+    return text.join(" ");
   }
 
   function matchTitle(match: number): string {
-    const all = rounds(draw!);
-    const r = all.findIndex((matches) => matches.includes(match));
-    if (r < 0) return t.third;
-    const name = roundName(t, r, all.length);
-    const number = all[r]!.filter((id) => !isBye(draw!, id)).indexOf(match) + 1;
-    return r === all.length - 1 ? name : `${name}. ${fill(t.match, { n: number })}`;
+    if (match === thirdMatch(draw!)) return t.third;
+    if (match === extraMatch(draw!)) return `${t.grandFinal}. ${t.extra}`;
+    const round = all.find(({ matches }) => matches.includes(match))!;
+    const played = round.matches.filter((id) => !isBye(draw!, id));
+    const name = roundName(t, draw!, round);
+    return round.matches.length === 1 && !league ? name : `${name}. ${fill(t.match, { n: played.indexOf(match) + 1 })}`;
   }
 
-  const total = draw ? rounds(draw).length : 0;
+  const all = draw ? rounds(draw) : [];
   const pair = draw && editing !== null ? entrants(draw, editing) : null;
 
   const noticeBox = (
@@ -299,8 +327,10 @@ export default function BracketTool({ t }: { t: BracketText }) {
     </div>
   );
 
+  const Drawing = league ? League : Bracket;
+
   return (
-    <div class={draw ? "tool bracket-tool playing" : "tool bracket-tool"}>
+    <div class={`tool bracket-tool ${draw ? "playing" : ""} ${league ? "is-league" : ""}`}>
       <div class="stage floor-teal">
         <div class="stage-top">
           <h1>{t.heading}</h1>
@@ -314,7 +344,7 @@ export default function BracketTool({ t }: { t: BracketText }) {
             {noticeBox}
             <div class="round-nav">
               {([-1, 1] as const).map((by) => {
-                const end = round + by < 0 || round + by >= total;
+                const end = round + by < 0 || round + by >= all.length;
                 return (
                   <button
                     key={by}
@@ -329,7 +359,7 @@ export default function BracketTool({ t }: { t: BracketText }) {
                   </button>
                 );
               })}
-              <p role="status">{roundName(t, round, total)}</p>
+              <p role="status">{roundName(t, draw, all[round]!)}</p>
             </div>
           </>
         ) : (
@@ -337,12 +367,12 @@ export default function BracketTool({ t }: { t: BracketText }) {
             {t.start}
           </button>
         )}
-        <div class="bracket" ref={bracket} role="region" aria-label={draw ? t.bracket : t.preview} tabIndex={0}>
+        <div class="bracket" ref={bracket} role="region" aria-label={!draw ? t.preview : league ? t.calendar : t.bracket} tabIndex={0}>
           {draw ? (
-            <Bracket t={t} draw={draw} names={names} round={round} onOpen={setEditing} />
+            <Drawing t={t} draw={draw} names={names} round={round} table={table} onOpen={setEditing} />
           ) : (
             <div aria-hidden={secret}>
-              <Bracket t={t} draw={preview!} names={secret ? preview!.slots.map(() => t.drawn) : names} />
+              <Drawing t={t} draw={preview!} names={secret ? preview!.slots.map(() => t.drawn) : names} />
             </div>
           )}
         </div>
@@ -358,10 +388,28 @@ export default function BracketTool({ t }: { t: BracketText }) {
         {!draw && (
           <fieldset>
             <legend class="sr-only">{t.players}</legend>
+            <fieldset class="modes" aria-describedby="formato-ayuda">
+              <legend>{t.format}</legend>
+              <div>
+                {FORMATS.map((value) => (
+                  <label key={value}>
+                    <input
+                      type="radio"
+                      class="sr-only"
+                      name="formato"
+                      checked={format === value}
+                      onChange={() => changeSetting({ format: value })}
+                    />
+                    <span>{t.formats[value].name}</span>
+                  </label>
+                ))}
+              </div>
+              <p id="formato-ayuda">{t.formats[format].text}</p>
+            </fieldset>
             <fieldset class="modes" aria-describedby="cruces-ayuda">
               <legend>{t.pairing}</legend>
               <div>
-                {PAIRINGS.map((value) => (
+                {pairings.map((value) => (
                   <label key={value}>
                     <input
                       type="radio"
@@ -378,7 +426,7 @@ export default function BracketTool({ t }: { t: BracketText }) {
             </fieldset>
             <AddNames t={t} input={addInput} onAdd={addPlayers} onTooLong={() => setNotice(t.tooLong)} />
             {noticeBox}
-            {named.length >= MIN_THIRD && (
+            {format === "single" && named.length >= MIN_THIRD && (
               <div class="check">
                 <label>
                   <input
@@ -520,6 +568,7 @@ export default function BracketTool({ t }: { t: BracketText }) {
           title={matchTitle(editing)}
           names={[names[pair[0]]!, names[pair[1]]!]}
           result={draw.results[editing] ?? null}
+          ties={league}
           dependents={dependents(draw, editing).length}
           onSave={(value) => record(editing, value)}
           onClose={() => setEditing(null)}

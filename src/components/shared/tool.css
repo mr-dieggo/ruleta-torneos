@@ -155,7 +155,7 @@
       outline-offset: -3px;
     }
   }
-  /* Una sola tira partida en tres: el modo elegido va relleno */
+  /* Una sola tira: el modo elegido va relleno */
   .names .modes {
     width: 100%;
     margin-top: 0;

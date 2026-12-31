@@ -1,16 +1,16 @@
-import { MAX_PLAYERS, type Pairing } from "../lib/bracket";
+import { MAX_PLAYERS, type Format, type Pairing } from "../lib/bracket";
 import { MAX_NAMES } from "../lib/names";
+import { POINTS, type Standing } from "../lib/standings";
 import { MAX_HISTORY, MAX_WEIGHT, type Mode } from "../lib/wheel-list";
 import type { Lang, Tool } from "./routes";
 
 type Choice = { name: string; text: string };
 type ModeText = Record<Mode, Choice>;
+type FormatText = Record<Format, Choice>;
 
 interface ToolText {
   name: string;
   open: string;
-  /** Lo que todavía falta. Se quita cuando la herramienta está completa. */
-  status?: string;
   lead: string;
   items: Choice[];
   note: string;
@@ -88,6 +88,13 @@ export interface WheelText {
   unsaved: string;
 }
 
+/** Una de las dos llaves de la doble eliminación. */
+interface PartText {
+  name: string;
+  round: string;
+  final: string;
+}
+
 export interface BracketText {
   title: string;
   description: string;
@@ -96,19 +103,34 @@ export interface BracketText {
   needTwo: string;
   ready: string;
   byes: string;
+  roundCount: string;
   start: string;
   preview: string;
   bracket: string;
+  calendar: string;
   left: string;
   hint: string;
   /** Va justo antes de quien ganó el torneo. */
   champion: string;
+  /** Si la liga termina empatada en el primer lugar. */
+  shared: string;
   second: string;
   third: string;
   thirdPlace: string;
   /** Desde la última ronda hacia atrás. Las anteriores van con número. */
   roundNames: string[];
   round: string;
+  winners: PartText;
+  losers: PartText;
+  grandFinal: string;
+  extra: string;
+  extraHint: string;
+  resting: string;
+  table: string;
+  place: string;
+  player: string;
+  columns: Record<Exclude<keyof Standing, "player" | "place">, { short: string; name: string }>;
+  tableHint: string;
   match: string;
   previous: string;
   next: string;
@@ -116,12 +138,16 @@ export interface BracketText {
   drawn: string;
   bye: string;
   won: string;
+  tie: string;
   versus: string;
   whoWon: string;
   score: string;
   scoreHint: string;
+  leagueHint: string;
   pickWinner: string;
+  pickResult: string;
   bothScores: string;
+  tieScores: string;
   willClear: string;
   save: string;
   saveAndClear: string;
@@ -130,6 +156,8 @@ export interface BracketText {
   resultsCleared: string;
   players: string;
   count: string;
+  format: string;
+  formats: FormatText;
   pairing: string;
   pairings: Record<Pairing, Choice>;
   addLabel: string;
@@ -193,6 +221,19 @@ interface Text {
 }
 
 /** Los mismos textos en la portada y en la herramienta. */
+const formats: Record<Lang, FormatText> = {
+  es: {
+    single: { name: "Simple", text: "Quien pierde queda fuera." },
+    double: { name: "Doble", text: "Quien pierde baja a otra llave y puede llegar a la final." },
+    league: { name: "Liga", text: "Todos contra todos, con tabla de posiciones." },
+  },
+  en: {
+    single: { name: "Single", text: "Lose once and you’re out." },
+    double: { name: "Double", text: "Losers drop to a second bracket and can still reach the final." },
+    league: { name: "League", text: "Everyone plays everyone, with a standings table." },
+  },
+};
+
 const modes: Record<Lang, ModeText> = {
   es: {
     normal: { name: "Normal", text: "Sigue en la ruleta y puede volver a salir." },
@@ -237,13 +278,8 @@ export const ui: Record<Lang, Text> = {
       brackets: {
         name: "Torneos",
         open: "Armar torneo",
-        status: "Por ahora, solo eliminación simple. Doble y liga vienen después.",
-        lead: "Anota a los participantes, de 2 a 64, y marca quién gana. La llave avanza sola.",
-        items: [
-          { name: "Simple", text: "Quien pierde queda fuera." },
-          { name: "Doble", text: "Quien pierde baja a otra llave y puede llegar a la final." },
-          { name: "Liga", text: "Todos contra todos, con tabla de posiciones." },
-        ],
+        lead: "Anota a los participantes, de 2 a 64, y marca quién gana. La llave o la tabla se arma sola.",
+        items: Object.values(formats.es),
         note: "¿Quién juega contra quién? Sortea los cruces, ordénalos a mano o separa a los mejores como cabezas de serie.",
         drawing: "Ejemplo de una llave de eliminación simple. Javi le gana la final a Seba por 2 a 1.",
       },
@@ -318,23 +354,44 @@ export const ui: Record<Lang, Text> = {
     bracketTool: {
       title: "Generador de llaves para torneos",
       description:
-        "Arma una llave de eliminación simple para 2 a 64 participantes, por sorteo o con cabezas de serie, y anota quién gana. Gratis y sin cuenta.",
+        "Arma torneos de eliminación simple, doble o liga para 2 a 64 participantes y anota quién gana. Gratis y sin cuenta.",
       noScript: "Los torneos necesitan JavaScript. Actívalo en tu navegador para usarlos.",
       heading: "Torneos",
       needTwo: "Agrega al menos dos participantes para empezar.",
       ready: "Todo listo. Partidos: {count}.",
       byes: "Pases libres en la primera ronda: {count}.",
+      roundCount: "Rondas: {count}.",
       start: "Empezar",
-      preview: "Vista previa de la llave",
+      preview: "Vista previa",
       bracket: "Llave",
+      calendar: "Calendario y tabla",
       left: "Partidos por jugar: {count}.",
       hint: "Elige un partido para anotar quién ganó.",
       champion: "Ganó",
+      shared: "Comparten el primer lugar: {names}.",
       second: "Segundo lugar: {name}.",
       third: "Tercer lugar",
       thirdPlace: "Tercer lugar: {name}.",
       roundNames: ["Final", "Semifinales", "Cuartos de final", "Octavos de final"],
       round: "Ronda {n}",
+      winners: { name: "Llave de ganadores", round: "Ganadores, ronda {n}", final: "Final de ganadores" },
+      losers: { name: "Llave de perdedores", round: "Perdedores, ronda {n}", final: "Final de perdedores" },
+      grandFinal: "Gran final",
+      extra: "Segundo partido",
+      extraHint: "Si gana quien viene de la llave de perdedores, juegan un segundo partido.",
+      resting: "Descansa: {name}.",
+      table: "Tabla",
+      place: "Lugar",
+      player: "Participante",
+      columns: {
+        played: { short: "J", name: "Jugados" },
+        won: { short: "G", name: "Ganados" },
+        tied: { short: "E", name: "Empatados" },
+        lost: { short: "P", name: "Perdidos" },
+        difference: { short: "Dif", name: "Diferencia de marcador" },
+        points: { short: "Pts", name: "Puntos" },
+      },
+      tableHint: `Ganar vale ${POINTS.win} puntos y empatar, ${POINTS.tie}. Si hay empate en puntos, va primero quien sumó más en los partidos entre quienes empatan; después, quien tiene mejor diferencia de marcador. Si siguen iguales, comparten el lugar.`,
       match: "Partido {n}",
       previous: "Ronda anterior",
       next: "Ronda siguiente",
@@ -342,12 +399,16 @@ export const ui: Record<Lang, Text> = {
       drawn: "Por sortear",
       bye: "Pase libre",
       won: "ganó",
+      tie: "Empate",
       versus: "contra",
       whoWon: "¿Quién ganó?",
       score: "Marcador de {name}",
       scoreHint: "El marcador es opcional. Si empatan, marca quién pasa.",
+      leagueHint: "El marcador es opcional y sirve para desempatar en la tabla.",
       pickWinner: "Marca quién ganó.",
+      pickResult: "Marca quién ganó o si empataron.",
       bothScores: "Escribe los dos marcadores o deja los dos vacíos.",
+      tieScores: "En un empate, los dos marcadores son iguales.",
       willClear: "Si cambias quién ganó o borras este resultado, también se borran los que dependen de él: {count}.",
       save: "Guardar",
       saveAndClear: "Guardar y borrar los que dependen ({count})",
@@ -355,6 +416,8 @@ export const ui: Record<Lang, Text> = {
       cancel: "Cancelar",
       resultsCleared: "Resultados borrados que dependían de ese partido: {count}.",
       players: "Participantes",
+      format: "Formato",
+      formats: formats.es,
       count: "{count} de {max}",
       pairing: "Cómo se arman los cruces",
       pairings: {
@@ -378,8 +441,8 @@ export const ui: Record<Lang, Text> = {
       fixNames: "Puedes corregir un nombre sin perder resultados.",
       edit: "Cambiar participantes",
       restart: "Borrar resultados",
-      editHint: "Cambiar participantes deshace la llave y borra sus resultados.",
-      drawCleared: "La llave se deshizo.",
+      editHint: "Cambiar los participantes o el formato deshace el torneo y borra sus resultados.",
+      drawCleared: "El torneo se deshizo.",
       allCleared: "Resultados borrados.",
       undo: "Deshacer",
       damaged: "El torneo guardado está dañado y no se pudo leer. Sigue ahí hasta que escribas uno nuevo.",
@@ -435,13 +498,22 @@ export const ui: Record<Lang, Text> = {
         steps: [
           { name: "Anota a los participantes", text: "Escríbelos uno a uno o pega una lista con un nombre por línea." },
           {
-            name: "Elige cómo se arman los cruces",
-            text: "Por sorteo, en el orden de la lista o con cabezas de serie. Con cuatro o más, también puedes jugar por el tercer lugar.",
+            name: "Elige el formato y los cruces",
+            text: "Eliminación simple, doble o liga. Los cruces se arman por sorteo, en el orden de la lista o, en una llave, con cabezas de serie.",
           },
-          { name: "Anota quién gana", text: "Elige un partido, marca quién ganó y, si quieres, el marcador. La llave avanza sola." },
+          { name: "Anota quién gana", text: "Elige un partido, marca quién ganó y, si quieres, el marcador. La llave avanza sola y la tabla de la liga se actualiza." },
         ],
         questionsTitle: "Preguntas frecuentes",
         questions: [
+          {
+            question: "¿Cómo funciona la doble eliminación?",
+            answer:
+              "Quien pierde por primera vez baja a la llave de perdedores y sigue jugando; con la segunda derrota queda fuera. En la gran final juegan quienes ganan cada llave. Si gana quien viene de la de perdedores, los dos tienen una derrota y juegan un segundo partido.",
+          },
+          {
+            question: "¿Cómo se ordena la tabla de la liga?",
+            answer: `Por puntos: ${POINTS.win} por ganar y ${POINTS.tie} por empatar. Los empates se resuelven con los partidos entre quienes empatan y después con la diferencia de marcador.`,
+          },
           {
             question: "¿Qué es un pase libre?",
             answer:
@@ -504,13 +576,8 @@ export const ui: Record<Lang, Text> = {
       brackets: {
         name: "Brackets",
         open: "Build a bracket",
-        status: "Single elimination only for now. Double and league come next.",
-        lead: "Add the players, from 2 to 64, and mark who wins. The bracket moves on by itself.",
-        items: [
-          { name: "Single", text: "Lose once and you’re out." },
-          { name: "Double", text: "Losers drop to a second bracket and can still reach the final." },
-          { name: "League", text: "Everyone plays everyone, with a standings table." },
-        ],
+        lead: "Add the players, from 2 to 64, and mark who wins. The bracket or the table takes care of itself.",
+        items: Object.values(formats.en),
         note: "Who plays whom? Draw the matchups at random, set them by hand or keep the best apart as seeds.",
         drawing: "Example of a single-elimination bracket. Javi beats Seba 2 to 1 in the final.",
       },
@@ -585,23 +652,44 @@ export const ui: Record<Lang, Text> = {
     bracketTool: {
       title: "Tournament bracket maker",
       description:
-        "Build a single-elimination bracket for 2 to 64 players, drawn at random or seeded, and record who wins. Free and with no account.",
+        "Run single-elimination, double-elimination or league tournaments for 2 to 64 players and record who wins. Free and with no account.",
       noScript: "The brackets need JavaScript. Turn it on in your browser to use them.",
       heading: "Brackets",
       needTwo: "Add at least two players to start.",
       ready: "All set. Matches: {count}.",
       byes: "Byes in the first round: {count}.",
+      roundCount: "Rounds: {count}.",
       start: "Start",
-      preview: "Bracket preview",
+      preview: "Preview",
       bracket: "Bracket",
+      calendar: "Schedule and standings",
       left: "Matches left to play: {count}.",
       hint: "Choose a match to record who won.",
       champion: "Winner:",
+      shared: "Sharing first place: {names}.",
       second: "Second place: {name}.",
       third: "Third place",
       thirdPlace: "Third place: {name}.",
       roundNames: ["Final", "Semifinals", "Quarterfinals", "Round of 16"],
       round: "Round {n}",
+      winners: { name: "Winners bracket", round: "Winners, round {n}", final: "Winners final" },
+      losers: { name: "Losers bracket", round: "Losers, round {n}", final: "Losers final" },
+      grandFinal: "Grand final",
+      extra: "Second match",
+      extraHint: "If the player from the losers bracket wins, they play a second match.",
+      resting: "Sitting out: {name}.",
+      table: "Standings",
+      place: "Place",
+      player: "Player",
+      columns: {
+        played: { short: "P", name: "Played" },
+        won: { short: "W", name: "Won" },
+        tied: { short: "T", name: "Tied" },
+        lost: { short: "L", name: "Lost" },
+        difference: { short: "Diff", name: "Score difference" },
+        points: { short: "Pts", name: "Points" },
+      },
+      tableHint: `A win is worth ${POINTS.win} points and a tie, ${POINTS.tie}. If players are level on points, whoever earned more in the matches between them goes first; then, whoever has the better score difference. If they’re still level, they share the place.`,
       match: "Match {n}",
       previous: "Previous round",
       next: "Next round",
@@ -609,12 +697,16 @@ export const ui: Record<Lang, Text> = {
       drawn: "To be drawn",
       bye: "Bye",
       won: "won",
+      tie: "Tie",
       versus: "versus",
       whoWon: "Who won?",
       score: "Score for {name}",
       scoreHint: "The score is optional. If it’s a tie, mark who goes through.",
+      leagueHint: "The score is optional and breaks ties in the standings.",
       pickWinner: "Mark who won.",
+      pickResult: "Mark who won or whether they tied.",
       bothScores: "Enter both scores or leave both empty.",
+      tieScores: "In a tie, both scores are the same.",
       willClear: "If you change who won or delete this result, the ones that depend on it are deleted too: {count}.",
       save: "Save",
       saveAndClear: "Save and delete the dependent ones ({count})",
@@ -622,6 +714,8 @@ export const ui: Record<Lang, Text> = {
       cancel: "Cancel",
       resultsCleared: "Deleted results that depended on that match: {count}.",
       players: "Players",
+      format: "Format",
+      formats: formats.en,
       count: "{count} of {max}",
       pairing: "How the matchups are set",
       pairings: {
@@ -640,13 +734,13 @@ export const ui: Record<Lang, Text> = {
       remove: "Delete {name}",
       clear: "Delete all",
       cleared: "List deleted.",
-      full: "The bracket holds {max} players. Not added: {count}.",
+      full: "There’s room for {max} players. Not added: {count}.",
       tooLong: "That text is too long to paste here.",
       fixNames: "You can fix a name without losing results.",
       edit: "Change players",
       restart: "Delete results",
-      editHint: "Changing the players undoes the bracket and deletes its results.",
-      drawCleared: "The bracket was undone.",
+      editHint: "Changing the players or the format undoes the tournament and deletes its results.",
+      drawCleared: "The tournament was undone.",
       allCleared: "Results deleted.",
       undo: "Undo",
       damaged: "The saved tournament is damaged and can’t be read. It stays there until you write a new one.",
@@ -702,13 +796,22 @@ export const ui: Record<Lang, Text> = {
         steps: [
           { name: "Add the players", text: "Type them one by one or paste a list with one name per line." },
           {
-            name: "Choose how the matchups are set",
-            text: "At random, in list order or seeded. With four or more, you can also play for third place.",
+            name: "Choose the format and the matchups",
+            text: "Single elimination, double elimination or league. The matchups are set at random, in list order or, in a bracket, with seeds.",
           },
-          { name: "Record who wins", text: "Choose a match, mark who won and, if you like, the score. The bracket moves on by itself." },
+          { name: "Record who wins", text: "Choose a match, mark who won and, if you like, the score. The bracket moves on by itself and the league table is updated." },
         ],
         questionsTitle: "Frequently asked questions",
         questions: [
+          {
+            question: "How does double elimination work?",
+            answer:
+              "After a first loss, players drop to the losers bracket and keep playing; a second loss knocks them out. The winners of each bracket meet in the grand final. If the one from the losers bracket wins, both have one loss and they play a second match.",
+          },
+          {
+            question: "How are the league standings ordered?",
+            answer: `By points: ${POINTS.win} for a win and ${POINTS.tie} for a tie. Ties are settled by the matches between the players who are level and then by score difference.`,
+          },
           {
             question: "What is a bye?",
             answer:

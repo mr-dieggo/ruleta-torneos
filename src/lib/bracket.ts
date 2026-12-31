@@ -7,36 +7,73 @@ export const MAX_PLAYERS = 64;
 export const MIN_THIRD = 4;
 export const MAX_SCORE = 999;
 
+/** Eliminación simple, doble eliminación o liga de todos contra todos. */
+export const FORMATS = ["single", "double", "league"] as const;
+export type Format = (typeof FORMATS)[number];
+
 /** Cómo se arman los cruces: por sorteo, en el orden de la lista o con los primeros separados. */
 export const PAIRINGS = ["random", "list", "seeds"] as const;
 export type Pairing = (typeof PAIRINGS)[number];
 
 export type Side = 0 | 1;
 export interface Result {
-  winner: Side;
+  /** `null` es un empate, que solo vale en la liga. */
+  winner: Side | null;
   score: [number, number] | null;
 }
 
 /**
- * Llave de eliminación simple. Los partidos se numeran por ronda y de arriba abajo: con 8 lugares,
- * 0 a 3 son la primera ronda, 4 y 5 las semifinales, 6 la final y 7, si se juega, el tercer lugar.
+ * Los partidos de un torneo. Se numeran de modo que cada uno va después de los que definen quién lo
+ * juega. En eliminación simple con 8 lugares, 0 a 3 son la primera ronda, 4 y 5 las semifinales, 6 la
+ * final y 7, si se juega, el tercer lugar.
  */
 export interface Draw {
-  /** Primera ronda, de a dos: posición de cada participante en la lista. `null` es un pase libre. */
+  format: Format;
+  /**
+   * Posición de cada participante en la lista. En una llave van de a dos, en el orden de la primera
+   * ronda, y `null` es un pase libre. En la liga dan el orden del calendario.
+   */
   slots: (number | null)[];
   results: (Result | null)[];
 }
 
-export interface Tournament<T = string> {
-  players: T[];
+export interface Options {
+  format: Format;
   pairing: Pairing;
+  /** Partido por el tercer lugar. Solo en eliminación simple. */
   third: boolean;
+}
+
+export interface Tournament<T = string> extends Options {
+  players: T[];
   /** `null` mientras se anotan los participantes. */
   draw: Draw | null;
 }
 
+/** `losers` es la llave de perdedores, y `final` la gran final de la doble eliminación. */
+export type Part = "main" | "losers" | "final";
+export interface Round {
+  part: Part;
+  matches: number[];
+}
+
+/** De dónde sale quien juega: de un lugar del sorteo, o de otro partido como ganador o perdedor. */
+type Source = { slot: number } | { match: number; won: boolean };
+interface Plan {
+  matches: [Source, Source][];
+  rounds: Round[];
+  /** Partidos a los que va cada ganador y cada perdedor. */
+  next: number[][];
+  third: number | null;
+  /** Segundo partido de la gran final. */
+  extra: number | null;
+}
+
 type Fill = Parameters<typeof randomInt>[1];
 type Pair = [number | null, number | null];
+
+/** Lugar en el que nunca habrá nadie. Se distingue de `null`: todavía no se sabe quién. */
+const NOBODY = -1;
 
 export function bracketSize(count: number): number {
   let size = MIN_PLAYERS;
@@ -54,57 +91,153 @@ function seedOrder(size: number): number[] {
   return order;
 }
 
-/** Los pases libres quedan repartidos y nunca se enfrentan entre sí. */
-export function createDraw(count: number, pairing: Pairing, third: boolean, fill?: Fill): Draw {
-  const size = bracketSize(count);
-  const seeds = seedOrder(size).map((seed) => (seed < count ? seed : null));
-  const list = Array.from({ length: count }, (_, i) => i);
-  const order = pairing === "random" ? shuffle(list, fill) : list;
-  let next = 0;
-  return {
-    slots: pairing === "seeds" ? seeds : seeds.map((seed) => (seed === null ? null : order[next++]!)),
-    results: Array.from({ length: third && count >= MIN_THIRD ? size : size - 1 }, () => null),
+const won = (match: number): Source => ({ match, won: true });
+const lost = (match: number): Source => ({ match, won: false });
+const pairs = <T>(list: T[]): [T, T][] =>
+  Array.from({ length: list.length / 2 }, (_, i) => [list[i * 2]!, list[i * 2 + 1]!]);
+
+function buildPlan(format: Format, size: number, third: boolean): Plan {
+  const matches: Plan["matches"] = [];
+  const rounds: Round[] = [];
+  const add = (part: Part, list: Plan["matches"]): number[] => {
+    const ids = list.map((match) => matches.push(match) - 1);
+    rounds.push({ part, matches: ids });
+    return ids;
   };
+  const plan: Plan = { matches, rounds, next: [], third: null, extra: null };
+
+  if (format === "league") {
+    for (const round of calendar(size)) add("main", round.map(([a, b]) => [{ slot: a }, { slot: b }]));
+  } else {
+    const main = [add("main", pairs(Array.from({ length: size }, (_, slot) => ({ slot }))))];
+    while (main.at(-1)!.length > 1) main.push(add("main", pairs(main.at(-1)!.map(won))));
+    const final = main.at(-1)![0]!;
+    if (third) plan.third = matches.push([lost(final - 2), lost(final - 1)]) - 1;
+    if (format === "double") {
+      let rival = lost(final);
+      if (main.length > 1) {
+        let alive = add("losers", pairs(main[0]!.map(lost)));
+        for (const [i, round] of main.slice(1).entries()) {
+          if (i > 0) alive = add("losers", pairs(alive.map(won)));
+          // Quienes bajan entran en orden inverso, ronda por medio, para no repetir rival tan pronto
+          const down = i % 2 === 0 ? [...round].reverse() : round;
+          alive = add("losers", alive.map((match, j) => [won(match), lost(down[j]!)]));
+        }
+        rival = won(alive[0]!);
+      }
+      const [grand] = add("final", [[won(final), rival]]) as [number];
+      // Los mismos dos: solo se juega si ganó quien venía de la llave de perdedores
+      plan.extra = matches.push([lost(grand), won(grand)]) - 1;
+    }
+  }
+  plan.next = matches.map(() => []);
+  for (const [match, sources] of matches.entries()) {
+    for (const source of sources) if ("match" in source) plan.next[source.match]!.push(match);
+  }
+  return plan;
 }
 
-/** El partido por el tercer lugar, si se juega. */
-export function thirdMatch({ slots, results }: Draw): number | null {
-  return results.length === slots.length ? slots.length - 1 : null;
+/** Todos contra todos: uno queda fijo y el resto rota. Si son impares, descansa uno por ronda. */
+function calendar(count: number): [number, number][][] {
+  const seats = count + (count % 2);
+  // Con este orden, en la primera ronda juegan el 1 con el 2, el 3 con el 4…
+  const [fixed, ...turning] = Array.from({ length: seats }, (_, i) =>
+    i < seats / 2 ? i * 2 : (seats - i) * 2 - 1,
+  ) as [number, ...number[]];
+  return Array.from({ length: seats - 1 }, (_, round) => {
+    const row = [fixed, ...turning.slice(round), ...turning.slice(0, round)];
+    return Array.from({ length: seats / 2 }, (_, i): [number, number] => [row[i]!, row[seats - 1 - i]!]).filter(
+      (pair) => Math.max(...pair) < count,
+    );
+  });
 }
 
-/** Partidos de cada ronda, de la primera a la final. No incluye el del tercer lugar. */
-export function rounds({ slots }: Draw): number[][] {
-  const list: number[][] = [];
-  let first = 0;
-  for (let count = slots.length / 2; count >= 1; count /= 2) {
-    const start = first;
-    list.push(Array.from({ length: count }, (_, i) => start + i));
-    first += count;
+const plans = new Map<string, Plan>();
+function planFor(format: Format, size: number, third: boolean): Plan {
+  const key = `${format} ${size} ${third}`;
+  let plan = plans.get(key);
+  if (!plan) plans.set(key, (plan = buildPlan(format, size, third)));
+  return plan;
+}
+
+const planOf = ({ format, slots, results }: Draw) =>
+  planFor(format, slots.length, format === "single" && results.length === slots.length);
+
+/** Quiénes juegan un partido, si ya se resolvieron los anteriores. Un pase libre va siempre segundo. */
+function solve(plan: Plan, { slots, results }: Pick<Draw, "slots" | "results">, before: Pair[], match: number): Pair {
+  const sources = plan.matches[match]!;
+  if (match === plan.extra) {
+    const [grand] = sources as [{ match: number }, Source];
+    if (results[grand.match]?.winner !== 1) return [NOBODY, NOBODY];
+  }
+  const [a, b] = sources.map((source) => {
+    if ("slot" in source) return slots[source.slot] ?? NOBODY;
+    const pair = before[source.match]!;
+    if (pair[1] === NOBODY) return source.won ? pair[0] : NOBODY;
+    const winner = results[source.match]?.winner ?? null;
+    return winner === null ? null : pair[source.won ? winner : 1 - winner]!;
+  }) as Pair;
+  return a === NOBODY ? [b, a] : [a, b];
+}
+
+const solved = new WeakMap<Draw, Pair[]>();
+function solveAll(draw: Draw): Pair[] {
+  let list = solved.get(draw);
+  if (!list) {
+    list = [];
+    for (let match = 0; match < draw.results.length; match++) list.push(solve(planOf(draw), draw, list, match));
+    solved.set(draw, list);
   }
   return list;
 }
 
-export function isBye({ slots }: Draw, match: number): boolean {
-  return match < slots.length / 2 && slots[match * 2 + 1] === null;
+/** En una llave, los pases libres quedan repartidos y nunca se enfrentan en la primera ronda. */
+export function createDraw(count: number, { format, pairing, third }: Options, fill?: Fill): Draw {
+  const list = Array.from({ length: count }, (_, i) => i);
+  const order = pairing === "random" ? shuffle(list, fill) : list;
+  let slots: Draw["slots"] = order;
+  if (format !== "league") {
+    const seeds = seedOrder(bracketSize(count)).map((seed) => (seed < count ? seed : null));
+    let next = 0;
+    slots = pairing === "seeds" ? seeds : seeds.map((seed) => (seed === null ? null : order[next++]!));
+  }
+  const plan = planFor(format, slots.length, format === "single" && third && count >= MIN_THIRD);
+  return { format, slots, results: plan.matches.map(() => null) };
+}
+
+/** El partido por el tercer lugar, si se juega. */
+export function thirdMatch(draw: Draw): number | null {
+  return planOf(draw).third;
+}
+
+/** El segundo partido de la gran final, solo si hace falta jugarlo. */
+export function extraMatch(draw: Draw): number | null {
+  const { extra } = planOf(draw);
+  return extra !== null && !isEmpty(draw, extra) ? extra : null;
+}
+
+/**
+ * Las rondas en las que se juega algo, en orden. No incluyen el partido por el tercer lugar ni el
+ * segundo de la gran final.
+ */
+export function rounds(draw: Draw): Round[] {
+  return planOf(draw).rounds.filter(({ matches }) => matches.some((match) => !isBye(draw, match) && !isEmpty(draw, match)));
+}
+
+/** Si uno pasa sin jugar porque no tiene rival. */
+export function isBye(draw: Draw, match: number): boolean {
+  const [a, b] = solveAll(draw)[match]!;
+  return b === NOBODY && a !== NOBODY;
+}
+
+/** Si no lo juega nadie: en la llave de perdedores, cuando los dos que bajarían tuvieron pase libre. */
+export function isEmpty(draw: Draw, match: number): boolean {
+  return solveAll(draw)[match]![0] === NOBODY;
 }
 
 /** Quiénes juegan un partido. `null` si todavía no se sabe o si es un pase libre. */
 export function entrants(draw: Draw, match: number): Pair {
-  const { slots } = draw;
-  const half = slots.length / 2;
-  if (match < half) return [slots[match * 2]!, slots[match * 2 + 1]!];
-  const isThird = match === slots.length - 1;
-  const from = isThird ? slots.length - 4 : (match - half) * 2;
-  return [leaves(draw, from, !isThird), leaves(draw, from + 1, !isThird)];
-}
-
-/** Quién sale de un partido como ganador o, con `won` en `false`, como perdedor. */
-function leaves(draw: Draw, match: number, won: boolean): number | null {
-  const pair = entrants(draw, match);
-  if (isBye(draw, match)) return won ? pair[0] : null;
-  const result = draw.results[match];
-  if (!result) return null;
-  return pair[won ? result.winner : 1 - result.winner]!;
+  return solveAll(draw)[match]!.map((player) => (player === NOBODY ? null : player)) as Pair;
 }
 
 /** Si ya se sabe quiénes juegan y se puede anotar el resultado. */
@@ -114,13 +247,20 @@ export function isPlayable(draw: Draw, match: number): boolean {
 
 /** Partidos con resultado que dejarían de valer si cambia quién gana este. */
 export function dependents(draw: Draw, match: number): number[] {
-  const { slots, results } = draw;
-  const final = slots.length - 2;
-  if (match >= final) return [];
-  const next = [slots.length / 2 + Math.floor(match / 2)];
-  const third = thirdMatch(draw);
-  if (third !== null && match >= slots.length - 4) next.push(third);
-  return next.flatMap((id) => (results[id] ? [id, ...dependents(draw, id)] : []));
+  const { next } = planOf(draw);
+  const seen = new Set<number>();
+  const visit = (from: number) => {
+    for (const id of next[from]!) {
+      if (seen.has(id)) continue;
+      // Tras un pase libre no hay resultado, pero el cambio sigue de largo
+      if (draw.results[id] || isBye(draw, id)) {
+        seen.add(id);
+        visit(id);
+      }
+    }
+  };
+  visit(match);
+  return [...seen].filter((id) => draw.results[id]).sort((a, b) => a - b);
 }
 
 /** Anota, corrige o borra un resultado. Si cambia quién gana, borra los que dependían de él. */
@@ -134,20 +274,26 @@ export function setResult(draw: Draw, match: number, result: Result | null): Dra
 
 /** Partidos que faltan por jugar, sin contar los pases libres. */
 export function pending(draw: Draw): number {
-  return draw.results.filter((result, match) => !result && !isBye(draw, match)).length;
+  return draw.results.filter((result, match) => !result && !isBye(draw, match) && !isEmpty(draw, match)).length;
 }
 
-/** Primer, segundo y tercer lugar. `null` si aún no se sabe o no se juega. */
+/** Primer, segundo y tercer lugar de una llave. `null` si aún no se sabe o no se juega. */
 export function podium(draw: Draw): [number | null, number | null, number | null] {
-  const final = draw.slots.length - 2;
-  const third = thirdMatch(draw);
-  return [leaves(draw, final, true), leaves(draw, final, false), third === null ? null : leaves(draw, third, true)];
+  const { rounds, third } = planOf(draw);
+  const leaves = (match: number | undefined, side: "winner" | "loser") => {
+    const winner = match === undefined ? null : (draw.results[match]?.winner ?? null);
+    return winner === null ? null : entrants(draw, match!)[side === "winner" ? winner : 1 - winner]!;
+  };
+  const last = extraMatch(draw) ?? rounds.at(-1)!.matches[0]!;
+  // En doble eliminación, el tercer lugar es de quien pierde la final de perdedores
+  const losers = rounds.findLast(({ part }) => part === "losers")?.matches[0];
+  return [leaves(last, "winner"), leaves(last, "loser"), third === null ? leaves(losers, "loser") : leaves(third, "winner")];
 }
 
-export function serializeTournament({ players, pairing, third, draw }: Tournament): string {
+export function serializeTournament({ format, players, pairing, third, draw }: Tournament): string {
   return JSON.stringify({
     version: 1,
-    format: "single",
+    format,
     pairing,
     third,
     // Con la llave armada, cada posición de la lista cuenta: no se quita ninguna
@@ -168,51 +314,57 @@ export function readTournament(text: string): Tournament | null {
   }
   if (typeof data !== "object" || data === null) return null;
   const { version, format, pairing, third, players, slots, results } = data as Record<string, unknown>;
-  if (version !== 1 || format !== "single" || typeof third !== "boolean" || !isPairing(pairing)) return null;
+  if (version !== 1 || !isOneOf(FORMATS, format) || typeof third !== "boolean" || !isOneOf(PAIRINGS, pairing)) return null;
   if (!Array.isArray(players) || players.length > MAX_PLAYERS) return null;
   if (!players.every((name): name is string => typeof name === "string")) return null;
   const names = players.map(cleanName);
   if (slots === undefined && results === undefined) {
-    return { players: names.filter(Boolean), pairing, third, draw: null };
+    return { format, players: names.filter(Boolean), pairing, third, draw: null };
   }
-  const draw = names.every(Boolean) ? readDraw(names.length, slots, results) : null;
-  return draw && { players: names, pairing, third, draw };
+  const draw = names.every(Boolean) ? readDraw(format, names.length, slots, results) : null;
+  return draw && { format, players: names, pairing, third, draw };
 }
 
-function readDraw(count: number, slots: unknown, results: unknown): Draw | null {
-  if (count < MIN_PLAYERS || !Array.isArray(slots) || !Array.isArray(results)) return null;
-  const size = bracketSize(count);
+function readDraw(format: Format, count: number, slots: unknown, values: unknown): Draw | null {
+  if (count < MIN_PLAYERS || !Array.isArray(slots) || !Array.isArray(values)) return null;
+  const size = format === "league" ? count : bracketSize(count);
   if (slots.length !== size) return null;
-  if (results.length !== size - 1 && !(results.length === size && count >= MIN_THIRD)) return null;
+  const third = format === "single" && values.length === size && count >= MIN_THIRD;
+  const plan = planFor(format, size, third);
+  if (values.length !== plan.matches.length) return null;
   // Cada participante aparece una vez, y un pase libre solo puede ser el segundo del partido
   const seen = new Set<unknown>(slots.filter((slot) => slot !== null));
   if (seen.size !== count || slots.filter((slot) => slot === null).length !== size - count) return null;
   for (let i = 0; i < count; i++) if (!seen.has(i)) return null;
   if (slots.some((slot, i) => slot === null && i % 2 === 0)) return null;
 
-  // Se anotan en orden: un resultado solo vale si ya se sabe quiénes jugaron
-  let draw: Draw = { slots, results: results.map(() => null) };
-  for (const [match, value] of results.entries()) {
+  // Se leen en orden: un resultado solo vale si ya se sabe quiénes jugaron
+  const draw: Draw = { format, slots, results: values.map(() => null) };
+  const before: Pair[] = [];
+  for (const [match, value] of values.entries()) {
+    const pair = solve(plan, draw, before, match);
+    before.push(pair);
     if (value === null) continue;
-    const result = readResult(value);
-    if (!result || !isPlayable(draw, match)) return null;
-    draw = setResult(draw, match, result);
+    const result = readResult(value, format === "league");
+    if (!result || pair.some((player) => player === null || player === NOBODY)) return null;
+    draw.results[match] = result;
   }
   return draw;
 }
 
-function readResult(value: unknown): Result | null {
+function readResult(value: unknown, ties: boolean): Result | null {
   if (!Array.isArray(value) || (value.length !== 1 && value.length !== 3)) return null;
   const [winner, a, b] = value as unknown[];
-  if (winner !== 0 && winner !== 1) return null;
+  if (winner !== 0 && winner !== 1 && !(ties && winner === null)) return null;
   if (value.length === 1) return { winner, score: null };
-  return isScore(a) && isScore(b) ? { winner, score: [a, b] } : null;
+  if (!isScore(a) || !isScore(b) || (winner === null && a !== b)) return null;
+  return { winner, score: [a, b] };
 }
 
 function isScore(value: unknown): value is number {
   return Number.isInteger(value) && (value as number) >= 0 && (value as number) <= MAX_SCORE;
 }
 
-function isPairing(value: unknown): value is Pairing {
-  return PAIRINGS.some((pairing) => pairing === value);
+function isOneOf<T>(list: readonly T[], value: unknown): value is T {
+  return list.some((item) => item === value);
 }

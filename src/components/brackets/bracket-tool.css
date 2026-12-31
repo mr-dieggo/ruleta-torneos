@@ -34,7 +34,7 @@
   .round {
     position: relative;
 
-    h2 {
+    > :is(h2, h3) {
       position: absolute;
       clip-path: inset(50%);
     }
@@ -43,9 +43,20 @@
     display: grid;
     gap: 1rem;
   }
-  .round h3 {
+  .below :is(h3, h4) {
     margin-bottom: 0.5rem;
     font-size: 1.75rem;
+    font-family: var(--font-display);
+    font-weight: 900;
+    line-height: 1;
+  }
+  /* Las dos llaves de la doble eliminación */
+  .part:not(:has(.current)) {
+    display: none;
+  }
+  .part > h2 {
+    position: absolute;
+    clip-path: inset(50%);
   }
   .bracket-tool:not(.playing) .bracket {
     display: none;
@@ -130,6 +141,11 @@
     font-size: 1rem;
     font-weight: 500;
   }
+  .match .tied {
+    flex: none;
+    font-family: var(--font-sans);
+    font-size: 1rem;
+  }
   button.match {
     cursor: pointer;
   }
@@ -140,7 +156,7 @@
   }
 
   @media (width >= 48rem) {
-    .round-nav {
+    .bracket-tool:not(.is-league) .round-nav {
       display: none;
     }
     /* El margen deja lugar para el contorno del foco sin correr la llave */
@@ -163,7 +179,24 @@
       min-width: 0;
       max-width: 20rem;
     }
-    .round h2 {
+    .part:not(:has(.current)) {
+      display: block;
+    }
+    .part > h2 {
+      position: static;
+      clip-path: none;
+      margin-bottom: 0.75rem;
+      font-size: 2.25rem;
+    }
+    .part + .part {
+      margin-top: 2rem;
+      padding-top: 1.5rem;
+      border-top: 3px solid var(--color-line);
+    }
+    .part .rounds {
+      justify-content: start;
+    }
+    .round > :is(h2, h3) {
       position: static;
       clip-path: none;
       margin-bottom: 0.75rem;
@@ -182,34 +215,35 @@
       min-width: 0;
       padding-block: 0.4rem;
     }
-    /* Las líneas unen cada par de partidos con el que juegan sus ganadores */
-    .round:not(:last-child) li::after {
+    /* Las líneas unen cada partido con el que juega su ganador */
+    .round :is(.line-down, .line-up, .line-straight)::after,
+    .round .line-in::before {
       content: "";
       position: absolute;
-      left: 100%;
       width: calc(var(--gap) / 2);
-      border-right: 3px solid var(--color-line);
+      border: 0 solid var(--color-line);
     }
-    .round:not(:last-child) li:nth-child(odd)::after {
+    .round :is(.line-down, .line-up, .line-straight)::after {
       top: calc(50% - 1.5px);
-      bottom: 0;
-      border-top: 3px solid var(--color-line);
+      left: 100%;
+      border-top-width: 3px;
     }
-    .round:not(:last-child) li:nth-child(even)::after {
+    .round .line-down::after {
+      bottom: 0;
+      border-right-width: 3px;
+    }
+    .round .line-up::after {
       top: 0;
       bottom: calc(50% - 1.5px);
-      border-bottom: 3px solid var(--color-line);
+      border-width: 0 3px 3px 0;
     }
-    .round:not(:first-child) li:not(.third)::before {
-      content: "";
-      position: absolute;
+    .round .line-in::before {
       top: calc(50% - 1.5px);
       right: 100%;
-      width: calc(var(--gap) / 2);
-      border-top: 3px solid var(--color-line);
+      border-top-width: 3px;
     }
     /* Bajo la final, sin moverla del centro de la llave */
-    .round .third {
+    .round .below {
       position: absolute;
       top: calc(50% + 4rem);
       right: 0;
@@ -218,7 +252,7 @@
     .round ol {
       position: relative;
     }
-    .round ol:has(.third) {
+    .round ol:has(.below) {
       min-height: 26rem;
     }
   }
@@ -231,6 +265,72 @@
     /* La cancha queda fija mientras se desplaza la lista: la vista previa cabe entera en pantalla */
     .bracket-tool:not(.playing) .bracket {
       max-height: calc(100svh - 16rem);
+    }
+  }
+
+  /* La liga: una ronda a la vez y la tabla */
+  .league {
+    display: grid;
+    gap: 2rem;
+
+    section {
+      min-width: 0;
+    }
+    h2 {
+      margin-bottom: 0.75rem;
+      font-size: 2.25rem;
+    }
+    ol {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(min(14rem, 100%), 1fr));
+      gap: 1rem;
+    }
+    p {
+      max-width: 40em;
+      margin-top: 0.75rem;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-variant-numeric: tabular-nums;
+    }
+    tr {
+      border-bottom: 3px solid var(--color-line);
+    }
+    th,
+    td {
+      padding: 0.4rem 0.3rem;
+      text-align: right;
+    }
+    thead th {
+      padding-top: 0;
+      font-weight: 700;
+    }
+    tbody th {
+      width: 100%;
+      font-family: var(--font-display);
+      font-size: 1.6rem;
+      font-weight: 700;
+      line-height: 1;
+      text-align: left;
+      overflow-wrap: anywhere;
+    }
+    td:last-child {
+      font-weight: 800;
+    }
+  }
+  /* El nombre de la ronda ya está entre las flechas */
+  .playing #ronda-liga {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+  .is-league.playing .round-nav {
+    max-width: 30rem;
+  }
+  @media (width >= 64rem) {
+    .playing .league {
+      grid-template-columns: 1fr minmax(0, 34rem);
+      gap: 3rem;
     }
   }
 
@@ -309,11 +409,11 @@
       grid-template-columns: minmax(0, 1fr) 5rem;
       gap: 0.75rem;
     }
-    .side label {
+    label {
       position: relative;
       display: grid;
     }
-    .side span,
+    label span,
     .field {
       min-height: 3.5rem;
       border: 3px solid var(--mark);
@@ -322,7 +422,7 @@
       font-weight: 800;
       line-height: 1;
     }
-    .side span {
+    label span {
       display: grid;
       align-items: center;
       padding: 0.3rem 0.9rem 0.4rem;
