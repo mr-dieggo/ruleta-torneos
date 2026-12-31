@@ -57,8 +57,6 @@ type State = Tournament<Player>;
 interface Notice {
   /** Cambia con cada aviso, para que se anuncie aunque el texto se repita. */
   id: number;
-  /** `file`: junto a los botones para compartir, exportar e importar. */
-  place: "main" | "file";
   text: string;
   /** Lo que había antes, para deshacer. */
   undo?: State;
@@ -93,6 +91,8 @@ function places(draw: Draw | null): number[][] {
 export default function BracketTool({ t }: { t: BracketText }) {
   const [state, setState] = useState<State>(EMPTY);
   const [notice, setNoticeState] = useState<Notice | null>(null);
+  /** El de compartir e importar va aparte, para no quitar «Deshacer». */
+  const [fileNotice, setFileNoticeState] = useState<Notice | null>(null);
   /** Torneo que trae un enlace o un archivo, a la espera de una decisión, o aviso de que está dañado. */
   const [offer, setOffer] = useState<Tournament | "damaged" | null>(null);
   /** Partido que se está anotando. */
@@ -136,10 +136,11 @@ export default function BracketTool({ t }: { t: BracketText }) {
   );
 
   function setNotice(text: string | null, undo?: State) {
-    setNoticeState(text === null ? null : { id: newId(), place: "main", text, undo });
+    setNoticeState(text === null ? null : { id: newId(), text, undo });
+    setFileNoticeState(null);
   }
 
-  const setFileNotice = (text: string, copy?: string) => setNoticeState({ id: newId(), place: "file", text, copy });
+  const setFileNotice = (text: string, copy?: string) => setFileNoticeState({ id: newId(), text, copy });
 
   function put(next: State) {
     latest.current = next;
@@ -221,7 +222,7 @@ export default function BracketTool({ t }: { t: BracketText }) {
     const text = file.size > MAX_TEXT ? "" : await file.text().catch(() => "");
     const read = readTournament(text);
     if (!read || read.players.length === 0) return setFileNotice(fill(t.badFile, { size: MAX_TEXT / 1000 }));
-    setNotice(null);
+    setFileNoticeState(null);
     if (receive(read)) focusStage();
     else requestAnimationFrame(() => offerBox.current?.querySelector("button")?.focus());
   }
@@ -400,16 +401,15 @@ export default function BracketTool({ t }: { t: BracketText }) {
   const all = draw ? rounds(draw) : [];
   const pair = draw && editing !== null ? entrants(draw, editing) : null;
 
-  const main = notice?.place === "main" ? notice : null;
   const noticeBox = (
     <NoticeBox
       t={t}
-      notice={main}
+      notice={notice}
       undoButton={undoButton}
       onUndo={
-        main?.undo &&
+        notice?.undo &&
         (() => {
-          const back = main.undo!;
+          const back = notice.undo!;
           if (!change(back)) return;
           if (back.draw) setRound(currentRound(back.draw));
           requestAnimationFrame(() => (back.draw ? bracket : addInput).current?.focus());
@@ -699,7 +699,7 @@ export default function BracketTool({ t }: { t: BracketText }) {
           </button>
         </div>
         <p id="importar-ayuda">{t.importHint}</p>
-        <NoticeBox t={t} notice={notice?.place === "file" ? notice : null} />
+        <NoticeBox t={t} notice={fileNotice} />
         <input
           type="file"
           hidden

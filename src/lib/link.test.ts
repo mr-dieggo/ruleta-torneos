@@ -18,7 +18,14 @@ describe("nombres para un torneo", () => {
   });
 
   it("limpia lo que trae un enlace alterado", () => {
-    expect(decodeNames(toCode("  Ana \u202E\n\n\u200B\nBenja\tP"))).toEqual(["Ana", "Benja P"]);
-    expect(decodeNames("%%%")).toEqual([]);
+    expect(decodeNames(encodeNames(["  Ana \u202E", "", "\u200B", "Benja\tP"]))).toEqual(["Ana", "Benja P"]);
+    for (const bad of ["", "%%%", toCode("Ana"), toCode("null"), toCode('{"0":"Ana"}'), toCode('["Ana",1]')]) {
+      expect(decodeNames(bad)).toEqual([]);
+    }
+  });
+
+  it("un enlace cortado no pasa por una lista más corta", () => {
+    const code = encodeNames(["Ana", "Benja", "Cata"]);
+    for (let end = 0; end < code.length; end++) expect(decodeNames(code.slice(0, end))).toEqual([]);
   });
 });

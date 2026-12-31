@@ -1,4 +1,4 @@
-import { parseNames } from "./names";
+import { cleanName } from "./names";
 
 /** Tope del código de un enlace, con holgura sobre la lista o el torneo más largo posible. */
 const MAX_CODE = 70_000;
@@ -24,6 +24,16 @@ export function fromCode(code: string): string | null {
   }
 }
 
-export const encodeNames = (names: string[]): string => toCode(names.join("\n"));
+/** En JSON, para que un enlace cortado no pase por una lista más corta. */
+export const encodeNames = (names: string[]): string => toCode(JSON.stringify(names));
 
-export const decodeNames = (code: string): string[] => parseNames(fromCode(code) ?? "");
+/** Lista vacía si el enlace está cortado o dañado. */
+export function decodeNames(code: string): string[] {
+  try {
+    const names: unknown = JSON.parse(fromCode(code) ?? "");
+    if (!Array.isArray(names) || !names.every((name) => typeof name === "string")) return [];
+    return names.map(cleanName).filter(Boolean);
+  } catch {
+    return [];
+  }
+}

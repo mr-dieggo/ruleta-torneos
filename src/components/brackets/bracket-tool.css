@@ -591,13 +591,10 @@
     [data-size="64"] {
       zoom: 0.6;
     }
-    /* Aquí cada nombre va en una línea: la primera ronda es más ancha, para que se lean completos */
-    [data-size="64"] .match .name {
-      white-space: nowrap;
-    }
-    [data-size="64"] :not(.part + .part) > .rounds > .round:first-child {
+    /* La primera ronda no tiene alto de sobra: va más ancha para que cada nombre quepa en una línea */
+    :is([data-size="16"], [data-size="32"], [data-size="64"]) .round:first-child:not(.part + .part .round) {
       flex-grow: 2.6;
-      max-width: none;
+      max-width: 32rem;
     }
     [data-size="64"] .round li {
       padding-block: 0.05rem;
